@@ -1,0 +1,6 @@
+{
+  "data_root": "data",
+  "blender": "blender",
+  "frames_per_state": 100,
+  "render_engine": "eevee"
+}

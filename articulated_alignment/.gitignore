@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+config.json
+data/*
+!data/README.md
+!data/example/
+data/example/**
+!data/example/**/
+!data/example/**/*.json
+!data/example/**/*.gitkeep
