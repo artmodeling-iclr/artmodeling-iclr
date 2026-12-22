@@ -1,16 +1,30 @@
-# ArtModeling
+# ArtModeling: An Instance-Matched Dataset and Benchmark for Articulated-Object Perception and Dynamics
 
-ArtModeling connects real-world observations of articulated objects with their digital assets. This repository hosts the [project website](https://artmodeling-iclr.github.io/artmodeling-iclr/) and research code for articulated alignment.
+**[Project Page](https://artmodeling-iclr.github.io/artmodeling-iclr/)** · [Benchmark](#benchmark) · [Alignment code](articulated_alignment/)
 
-**[Project Page](https://artmodeling-iclr.github.io/artmodeling-iclr/)**
+ArtModeling pairs **497 physical objects across 43 categories** with their articulated USD counterparts, drawn from a collection of **1,500 simulation-ready assets**. Each pair includes calibrated RGB-D captures at multiple joint states, camera poses, part masks, and recordings of the object in motion. We build the digital assets from independent scans and physical measurements. This lets us evaluate geometry, joint estimates, and simulated motion against the same physical object.
 
-## Articulated alignment
+![A cabinet and its USD counterpart, with RGB-D observations, articulation states, part geometry, and interaction data](docs/figures/overview.png)
 
-The [`articulated_alignment/`](articulated_alignment/) directory contains a GUI-based workflow for aligning an articulated USD asset to real start- and end-state geometry. It supports inspecting joints, refining geometry alignment, saving the resulting ground-truth asset, and rendering calibrated RGBA and depth views.
+*Figure 1. A single cabinet illustrates what each pair connects, from the drawer seen by the depth camera to its modeled geometry, joint, and physical parameters.*
 
-### Installation
+## Benchmark
 
-Use a Python environment with the dependencies in [`articulated_alignment/requirements.txt`](articulated_alignment/requirements.txt) and install Blender with USD import support:
+| Evaluation | Protocol |
+| --- | --- |
+| Real-input accuracy | Reconstruct geometry and estimate joints from real observations at two articulation states. Compare predictions with the registered USD reference. The four reconstruction methods are evaluated on 153 objects with valid outputs from every method. |
+| Real versus rendered inputs | Run each method on paired captures and renderings with the same object, camera pose, joint state, and reference. For learned part pose estimation, GAPartNet and CAP-Net are evaluated on 385 part instances from 174 objects. |
+| Physical consistency | Calibrate on one recorded interaction and evaluate the simulated joint trajectory against a second repetition under the same evaluation excitation. This benchmark covers 24 prismatic and 12 revolute objects. |
+
+![Three paired real and rendered RGB-D views with 3D part boxes predicted by GAPartNet and CAP-Net](docs/figures/part-pose.png)
+
+*Figure 4. Each pair shows the same view and joint state. The top row shows the inputs and the next two rows show the predicted 3D part boxes. On the part pose benchmark, GAPartNet leads on rendered inputs at the 10°/10 cm threshold, while CAP-Net leads on real inputs.*
+
+### Run the alignment tool
+
+The released [articulated alignment tool](articulated_alignment/) prepares the shared geometric reference used for perception evaluation. Its GUI lets you align a USD asset to real start- and end-state meshes, inspect the selected joint, and render RGBA and depth from calibrated camera poses.
+
+Install Blender with USD import support, then install the Python dependencies:
 
 ```bash
 git clone https://github.com/artmodeling-iclr/artmodeling-iclr.git
@@ -18,24 +32,9 @@ cd artmodeling-iclr/articulated_alignment
 python -m pip install -r requirements.txt
 ```
 
-Copy `config.example.json` to `config.json` and set the Blender executable if it is not on `PATH`. The local configuration is ignored by Git.
-
-### Quick start
-
-Place each object's USD bundle, six real meshes, and start/end camera calibration files under `data/<object_name>/`. The [alignment guide](articulated_alignment/README.md) describes the required layout and file formats. Then run:
+Copy `config.example.json` to `config.json`. Set the Blender executable there if needed. Supply your object's USD bundle, six PLY meshes, and two camera calibration files as described in the [input guide](articulated_alignment/README.md#required-input-data), then validate the inputs and launch the GUI:
 
 ```bash
 python run.py --check-data
 python run.py
 ```
-
-The GUI lets you select an object, inspect its joints, align the USD asset to the real geometry, and save and render refined output. Source photographs are not required by this alignment workflow. The repository does not bundle an object dataset; provide your own compatible input files before running the GUI.
-
-## Repository structure
-
-| Path | Contents |
-| --- | --- |
-| [`articulated_alignment/`](articulated_alignment/) | Articulated alignment code and documentation |
-| [`solveradapt/`](solveradapt/) | SolverAdapt resources |
-| [`assets/`](assets/) | Project website media |
-| [`index.html`](index.html) | Project website entry point |
