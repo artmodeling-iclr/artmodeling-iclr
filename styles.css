@@ -283,7 +283,7 @@ figure { margin: 0; }
 /* Academic project page. */
 :root { --page: #fff; --paper: #fff; --ink: #171717; --ink-deep: #111; --muted: #555; --line: #dedede; }
 body { background: #fff; color: #171717; font-family: Arial, Helvetica, sans-serif; }
-.shell { width: min(1140px, calc(100% - 48px)); }
+.shell { width: min(1500px, calc(100% - 64px)); }
 .project-heading.shell { width: min(1600px, calc(100% - 64px)); }
 .project-heading { padding: clamp(72px, 7vw, 120px) 0 clamp(88px, 8vw, 132px); text-align: center; }
 .project-heading h1 { max-width: 1520px; margin: 0 auto 42px; font-size: clamp(40px, 4vw, 72px); line-height: 1.12; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -297,6 +297,9 @@ body { background: #fff; color: #171717; font-family: Arial, Helvetica, sans-ser
 .project-resources a { color: white; background: #202326; text-decoration: none; }
 .project-resources a:hover, .project-resources a:focus-visible { background: #374955; text-decoration: underline; }
 .project-resources span { color: #525960; background: #f2f3f4; }
+.overview-section.shell { width: min(1680px, calc(100% - 64px)); }
+.overview-section .section-heading > p { max-width: 900px; margin-inline: auto; font-size: 17px; }
+.overview-section video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #eef1f2; }
 .section { padding-block: 54px 65px; border-top: 1px solid #ddd; }
 .section-heading { display: block; margin: 0 auto 30px; text-align: center; }
 .section-heading h2 { font-size: clamp(27px, 2.7vw, 37px); line-height: 1.2; letter-spacing: -.025em; }
@@ -371,7 +374,7 @@ body { background: #fff; color: #171717; font-family: Arial, Helvetica, sans-ser
 @media (max-width: 780px) { .shell { width: min(100% - 36px, 640px); } .section { padding-block: 42px 53px; } .structure-states { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .physics-part-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .dialog-physics { padding: 16px 12px 24px; } }
-@media (max-width: 560px) { .shell { width: calc(100% - 28px); } .project-heading.shell { width: calc(100% - 32px); } .project-heading { padding: 60px 0 74px; } .project-heading h1 { margin-bottom: 30px; font-size: clamp(32px, 8vw, 42px); } .project-heading .project-authors { font-size: 18px; line-height: 1.6; } .project-affiliations { margin-top: 20px; gap: 7px 16px; font-size: 15px; } .project-heading .project-venue { margin: 30px 0 20px; } .project-resources > * { padding: 10px 19px; font-size: 16px; } .structure-grid { grid-template-columns: 1fr; } .structure-states { grid-column: auto; } .section-heading h2 { font-size: 30px; } .object-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .shell { width: calc(100% - 28px); } .overview-section.shell { width: calc(100% - 28px); } .project-heading.shell { width: calc(100% - 32px); } .project-heading { padding: 60px 0 74px; } .project-heading h1 { margin-bottom: 30px; font-size: clamp(32px, 8vw, 42px); } .project-heading .project-authors { font-size: 18px; line-height: 1.6; } .project-affiliations { margin-top: 20px; gap: 7px 16px; font-size: 15px; } .project-heading .project-venue { margin: 30px 0 20px; } .project-resources > * { padding: 10px 19px; font-size: 16px; } .structure-grid { grid-template-columns: 1fr; } .structure-states { grid-column: auto; } .section-heading h2 { font-size: 30px; } .object-grid { grid-template-columns: 1fr; } }
 
 /* Experiment and asset comparison sections follow the existing square media cards. */
 .experiment-section.shell { width: min(1740px, calc(100% - 48px)); }
