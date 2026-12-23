@@ -1,10 +1,18 @@
 # Articulated Alignment
 
-A GUI-based research tool for aligning real-world articulated-object geometry with articulated USD assets.
+[ArtModeling](../) · [Input layout](#required-input-data) · [Installation](#installation) · [Launch](#launch-the-gui) · [Outputs](#generated-outputs) · [Advanced options](#optional-utilities)
 
-The normal workflow is performed through one unified graphical interface. Users select an object and its USD asset, inspect the articulation, align the USD geometry with real Start / End meshes, adjust alignment and joint parameters, and save refined ground-truth geometry. The application can then render the refined geometry from supplied camera poses.
+Use Articulated Alignment to register a USD asset to the start and end states of a real object. The GUI saves the aligned reference and renders both states from calibrated camera poses.
 
-**Source photographs are not required.** The renderer creates new RGBA and depth images from the GT meshes, camera intrinsics, and camera-to-world poses.
+## First run
+
+1. Install [Blender and the Python dependencies](#installation).
+2. Add [one object](#required-input-data) under `data/`. Supply a USD bundle, six PLY meshes and two camera JSON files. The repository provides the file layout. The [SolverAdapt samples](../solveradapt/) provide USDs alone and do not include the matching measurements.
+3. Run `python run.py --check-data` in this directory. Resolve missing inputs before starting `python run.py`.
+4. In the [GUI](#launch-the-gui), select the object and joint, align both states and click **Save Refined GT**.
+5. Click **Render 1 + 1** to inspect the first view of each state. Check the [output](#generated-outputs) in `data/<object_name>/sim/` before rendering all views.
+
+**No source photographs are required.** Blender uses the refined geometry, intrinsics and camera poses to generate RGBA and depth images.
 
 ## Features
 
@@ -143,8 +151,8 @@ The unified GUI is the primary user interface:
 3. Select the target joint.
 4. Align the real Start / End meshes with the USD geometry.
 5. Adjust alignment and joint parameters.
-6. Save the refined GT.
-7. Render the Start / End views from the supplied camera calibration.
+6. Click **Save Refined GT**.
+7. Run **Render 1 + 1** to inspect one view per state, then use the full render button (**Render 100 + 100** at the default setting).
 
 Users do not need to run separate scripts for each alignment stage.
 
@@ -203,7 +211,7 @@ Temporary USD probe, save, and rendering intermediates are created only under `s
 
 ## Current release status
 
-The repository does not include a real example object's USD, meshes, or camera JSON files. Provide compatible input data before running the alignment workflow.
+This directory contains the alignment code and the input layout. Supply matching USD, PLY and camera files before launching the workflow.
 
 
 ## USD texture recovery for articulated assets

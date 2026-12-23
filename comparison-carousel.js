@@ -8,15 +8,25 @@
 
     const slides = Array.from(viewport.querySelectorAll(".comparison-slide"));
     if (!slides.length) return;
-    const videos = slides.map((slide) => slide.querySelector("video"));
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const caption = document.createElement("span");
+    caption.className = "active-object";
+    caption.setAttribute("aria-live", "polite");
+    viewport.before(caption);
+    let inView = false;
     const dots = slides.map((slide, index) => {
       const dot = document.createElement("button");
       const label = slide.dataset.label || `Comparison ${index + 1}`;
       dot.type = "button";
       dot.className = "comparison-dot";
       dot.setAttribute("aria-label", `Show ${label} comparison, ${index + 1} of ${slides.length}`);
+      const thumbnail = document.createElement("img");
+      thumbnail.src = slide.querySelector(".comparison-real-panel img").src;
+      thumbnail.alt = "";
+      thumbnail.loading = "lazy";
+      dot.append(thumbnail);
+      dot.append(slide.dataset.label);
       dot.addEventListener("click", () => goTo(index));
       pagination.appendChild(dot);
       return dot;
@@ -31,25 +41,33 @@
       return slides[index].offsetLeft - slides[0].offsetLeft;
     }
 
+    function updatePlayback() {
+      slides.forEach((slide, i) => {
+        slide.inert = i !== activeIndex;
+        slide.querySelectorAll("video").forEach(video => {
+          if (i !== activeIndex || !inView) video.pause();
+          else if (!reducedMotion.matches) video.play().catch(() => {});
+          else if (!video.poster && !video.currentSrc) video.preload = "metadata";
+        });
+      });
+    }
+
     function showActive(index) {
-      const changed = index !== activeIndex;
-      activeIndex = index;
+      if (index !== activeIndex) {
+        activeIndex = index;
+        caption.textContent = slides[index].dataset.label + " · " + (index + 1) + " / " + slides.length;
+        updatePlayback();
+      }
       dots.forEach((dot, dotIndex) => {
         if (dotIndex === index) dot.setAttribute("aria-current", "true");
         else dot.removeAttribute("aria-current");
       });
-      if (changed) {
-        videos.forEach((video, videoIndex) => {
-          if (!video) return;
-          if (videoIndex === index) {
-            const playback = video.play();
-            if (playback) playback.catch(() => {});
-          } else {
-            video.pause();
-          }
-        });
-      }
     }
+
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updatePlayback();
+    }).observe(viewport);
 
     function indexFromScroll() {
       let nearest = 0;

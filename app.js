@@ -242,5 +242,8 @@ dialogTabs.forEach((button, index) => {
 });
 
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  document.querySelectorAll(".animated-preview").forEach((image) => { image.src = image.dataset.still; });
+  document.querySelectorAll(".animated-preview").forEach((image) => {
+    image.dataset.recording = image.getAttribute("src");
+    image.src = image.dataset.still;
+  });
 }

@@ -22,26 +22,34 @@
       viewport.style.height = `${Math.ceil(slides[activeIndex].getBoundingClientRect().height)}px`;
     }
 
+    function updatePlayback() {
+      slides.forEach((slide, i) => {
+        slide.inert = i !== activeIndex;
+        slide.querySelectorAll("video").forEach(video => {
+          if (i !== activeIndex || !inView) video.pause();
+          else if (!reducedMotion.matches) video.play().catch(() => {});
+          else if (!video.poster && !video.currentSrc) video.preload = "metadata";
+        });
+      });
+    }
+
     function showActive(index) {
       if (index !== activeIndex) {
-        slides.forEach((slide, slideIndex) => {
-          slide.querySelectorAll("video").forEach((video) => {
-            if (slideIndex === index) {
-              const playback = video.play();
-              if (playback) playback.catch(() => {});
-            } else {
-              video.pause();
-            }
-          });
-        });
+        activeIndex = index;
+        caption.textContent = slides[index].dataset.label + " · " + (index + 1) + " / " + slides.length;
+        updatePlayback();
       }
-      activeIndex = index;
       syncHeight();
       dots.forEach((dot, dotIndex) => {
         if (dotIndex === index) dot.setAttribute("aria-current", "true");
         else dot.removeAttribute("aria-current");
       });
     }
+
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updatePlayback();
+    }).observe(viewport);
 
     function nearestIndex() {
       let nearest = 0;
@@ -69,10 +77,16 @@
       }, 650);
     }
 
+    const caption = document.createElement("span");
+    caption.className = "active-object";
+    caption.setAttribute("aria-live", "polite");
+    viewport.before(caption);
+    let inView = false;
     const dots = slides.map((slide, index) => {
       const dot = document.createElement("button");
       dot.type = "button";
       dot.setAttribute("aria-label", `Show ${slide.dataset.label || `evaluation ${index + 1}`}, ${index + 1} of ${slides.length}`);
+      dot.append(slide.dataset.label);
       dot.addEventListener("click", () => goTo(index));
       pagination.appendChild(dot);
       return dot;
