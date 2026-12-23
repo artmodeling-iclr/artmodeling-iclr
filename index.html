@@ -23,7 +23,7 @@
       <a class="brand" href="#top"><svg width="33" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M4 27 18 6" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="m18 6 14 21" stroke="#f4633f" stroke-width="6" stroke-linecap="round"/><circle cx="18" cy="6" r="4.4" fill="#f4633f" stroke="white" stroke-width="1.6"/></svg>ArtModeling</a>
       <nav id="navigation" aria-label="Project sections">
         <a href="#real-world-captures">Captures</a>
-        <a href="#digital-assets">Showcase</a>
+        <a href="#digital-assets">Object gallery</a>
         <a href="#interaction-sequences">Interactions</a>
         <a href="#physical-fidelity-evaluation">Evaluation</a>
         <a href="#asset-comparison">Comparison</a>
@@ -42,34 +42,29 @@
         </div>
         <div class="people">
           <p class="project-authors">
-        <span>Haowen Wang<sup>1</sup>,</span>
-        <span>Rui Jian<sup>1</sup>,</span>
-        <span>Bo Jiang<sup>1</sup>,</span>
-        <span>Xiaoping Yuan<sup>2</sup>,</span>
-        <span>Yakun Huang<sup>2</sup>,</span>
-        <span>Yuheng Zhang<sup>3</sup>,</span>
-        <span>Yousong Xue,</span>
-        <span>Zhao Jin<sup>4</sup>,</span>
-        <span>Zhengping Che<sup>3</sup>,</span>
-        <span>Jian Tang<sup>3</sup></span>
-      </p>
-      <ul class="project-affiliations" aria-label="Author affiliations">
-        <li><sup>1</sup> Anhui University</li>
-        <li><sup>2</sup> Beijing University of Posts and Telecommunications</li>
-        <li><sup>3</sup> Beijing Humanoid Robot Innovation Center</li>
-        <li><sup>4</sup> Syracuse University</li>
-      </ul>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="#digital-assets">Explore the dataset <span aria-hidden="true">↓</span></a>
-          <a class="button light" href="#solveradapt">Research tools <span aria-hidden="true">↓</span></a>
+            <span>Haowen Wang<sup>1</sup>,</span>
+            <span>Rui Jian<sup>1</sup>,</span>
+            <span>Bo Jiang<sup>1</sup>,</span>
+            <span>Xiaoping Yuan<sup>2</sup>,</span>
+            <span>Yakun Huang<sup>2</sup>,</span>
+            <span>Yuheng Zhang<sup>3</sup>,</span>
+            <span>Yousong Xue,</span>
+            <span>Zhao Jin<sup>4</sup>,</span>
+            <span>Zhengping Che<sup>3</sup>,</span>
+            <span>Jian Tang<sup>3</sup></span>
+          </p>
+          <ul class="project-affiliations" aria-label="Author affiliations">
+            <li><sup>1</sup> Anhui University</li>
+            <li><sup>2</sup> Beijing University of Posts and Telecommunications</li>
+            <li><sup>3</sup> Beijing Humanoid Robot Innovation Center</li>
+            <li><sup>4</sup> Syracuse University</li>
+          </ul>
         </div>
         <figure class="film" id="overview">
           <div class="player">
-            <video id="overview-player" controls playsinline muted preload="none" poster="assets/project/overview.jpg" width="1920" height="1080" aria-label="ArtModeling project overview, silent with English on-screen text" aria-describedby="summary" src="assets/project/overview.mp4">
+            <video id="overview-player" controls autoplay muted loop playsinline preload="auto" poster="assets/project/overview.jpg" width="1920" height="1080" aria-label="ArtModeling project overview, silent with English on-screen text" aria-describedby="summary" src="assets/project/overview.mp4">
               <a href="assets/project/overview.mp4">Watch the project overview</a>
             </video>
-            <button class="watch" type="button" aria-label="Play the 99 second project overview"><svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2v16l13-8Z"/></svg>Watch overview <time>1:39</time></button>
           </div>
           <figcaption class="chapters" aria-label="Video chapters">
             <button type="button" data-start="0"><time>00:00</time>Overview</button>
@@ -80,6 +75,11 @@
             <button type="button" data-start="88"><time>01:28</time>Tools</button>
           </figcaption>
         </figure>
+        <div class="hero-actions">
+          <a class="button" href="#digital-assets">Browse nine objects <span aria-hidden="true">↓</span></a>
+          <a class="button light" href="#solveradapt">SolverAdapt <span aria-hidden="true">↓</span></a>
+          <a class="button light" href="#alignment">Cabinet 20 alignment example <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <div class="shell scope">
         <p id="summary">Each real object is paired with its own articulated USD model. Compare shape, joint motion and physical behavior against the same object.</p>
@@ -131,14 +131,14 @@
             <a class="section-number-link" href="#digital-assets" aria-label="Direct link to Dataset Showcase">Section 02 <span aria-hidden="true">#</span></a>
             <h2 id="instances-title">Dataset Showcase</h2>
           </div>
-          <p>Select an object to inspect six views, from the original captures and interactions to the moving USD asset and estimated physical properties.</p>
+          <p>Select one of nine objects to view its captures, interactions, USD motion and estimated physical properties. The <a class="in-text" href="#alignment">Cabinet 20 alignment example</a> has its own download below.</p>
         </div>
         <div class="switch-row">
           <div class="segmented" role="group" aria-label="Gallery display">
             <button type="button" data-view="model" aria-pressed="true">USD models</button>
             <button type="button" data-view="real" aria-pressed="false">Real captures</button>
           </div>
-          <small>Dataset release planned on Hugging Face</small>
+          <small>Full dataset release planned on Hugging Face</small>
         </div>
         <div class="object-grid" id="object-grid">
           <button type="button" class="object-card" data-id="letter_tray1" data-tone="silver" aria-label="View Letter Tray data">
@@ -350,12 +350,22 @@
             <li><b>Test and save.</b> Choose a joint, adjust the drive and preview the response. Save writes to the selected file. Verify the result in Isaac Sim or PhysX.</li>
           </ol>
           <div class="actions"><a class="button" href="solveradapt/index.html">Preview SolverAdapt <span aria-hidden="true">↗</span></a>
-          <a class="inline" href="https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/solveradapt">Setup guide ↗</a></div>
+          <a class="inline" href="https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/solveradapt">SolverAdapt setup ↗</a></div>
         </div>
       </div>
       <aside class="alignment" id="alignment">
-        <div><h3>Articulated Alignment</h3><p>To prepare a geometric reference, align the USD model to real start and end meshes, then render both states from the recorded camera poses.</p></div>
-        <a class="button light" href="https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/articulated_alignment">Alignment guide <span aria-hidden="true">↗</span></a>
+        <div class="example-copy">
+          <h3>Articulated Alignment</h3>
+          <p>Use Cabinet 20 to align the left door in two measured states. The example includes the USD model and textures, real meshes, camera calibration and reference renders.</p>
+          <div class="actions">
+            <a class="button" download href="assets/examples/cabinet20.zip">Download cabinet20.zip <span aria-hidden="true">↓</span></a>
+            <a class="inline" href="https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/articulated_alignment">Alignment guide ↗</a>
+          </div>
+        </div>
+        <div class="example-renders" role="group" aria-label="Cabinet 20 reference renders">
+          <figure><img loading="lazy" src="articulated_alignment/data/cabinet20/reference/start/rgba.png" alt="Cabinet 20 with its left door open" width="1280" height="720"><figcaption>Start state</figcaption></figure>
+          <figure><img loading="lazy" src="articulated_alignment/data/cabinet20/reference/end/rgba.png" alt="Cabinet 20 with the left door partly closed" width="1280" height="720"><figcaption>End state</figcaption></figure>
+        </div>
       </aside>
     </section>
   </main>

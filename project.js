@@ -32,18 +32,17 @@
 
   const movie = $("#overview-player");
   const chapters = all(".chapters button");
-  const player = movie.parentElement;
-  player.classList.add("ready");
-  movie.controls = false;
-  function playOverview(start) {
-    player.classList.remove("ready");
-    movie.controls = true;
-    if (start !== undefined) movie.currentTime = start;
-    movie.play().catch(() => { /* Native controls remain available. */ });
+  // Start silently, including on mobile devices that require inline playback.
+  // If autoplay is blocked, the native controls are always available.
+  movie.muted = true;
+  function playOverview() {
+    movie.play().catch(() => {});
   }
-  $(".watch").addEventListener("click", () => playOverview(0));
-  movie.addEventListener("click", () => { if (!movie.controls) playOverview(0); });
-  chapters.forEach(button => button.addEventListener("click", () => playOverview(+button.dataset.start)));
+  playOverview();
+  chapters.forEach(button => button.addEventListener("click", () => {
+    movie.currentTime = Number(button.dataset.start);
+    playOverview();
+  }));
   function highlightChapter() {
     const index = chapters.filter(b => +b.dataset.start <= movie.currentTime).length - 1;
     chapters.forEach((button, i) => {

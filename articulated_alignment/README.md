@@ -6,13 +6,16 @@ Use Articulated Alignment to register a USD asset to the start and end states of
 
 ## First run
 
-1. Install [Blender and the Python dependencies](#installation).
-2. Add [one object](#required-input-data) under `data/`. Supply a USD bundle, six PLY meshes and two camera JSON files. The repository provides the file layout. The [SolverAdapt samples](../solveradapt/) provide USDs alone and do not include the matching measurements.
-3. Run `python run.py --check-data` in this directory. Resolve missing inputs before starting `python run.py`.
-4. In the [GUI](#launch-the-gui), select the object and joint, align both states and click **Save Refined GT**.
-5. Click **Render 1 + 1** to inspect the first view of each state. Check the [output](#generated-outputs) in `data/<object_name>/sim/` before rendering all views.
+**[Cabinet 20 files and reference renders](data/cabinet20/) · [Download cabinet20.zip](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip)**
 
-**No source photographs are required.** Blender uses the refined geometry, intrinsics and camera poses to generate RGBA and depth images.
+1. Follow [Installation](#installation) to install Blender and the Python dependencies.
+2. Use the included `data/cabinet20/` directory. If your checkout predates this example, extract the ZIP into `articulated_alignment/data/` once.
+3. Run `python run.py --check-data --model cabinet20` in this directory. Wait for `cabinet20: OK`, then run `python run.py`.
+4. Choose `cabinet20` and `usd/model_cabinet05_0.usd`. Click **Generate / Refresh Joint Preview**. When the joint list is ready, select `RevoluteJoint_cabinet05_left` with moving body `body1`.
+5. Set the Start and End angles to −90° and −30° respectively. Choose **Fast V7 Auto Align As Initial Guess** and inspect both states. Adjust the alignment as needed.
+6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the [reference renders](data/cabinet20/README.md#reference-outputs).
+
+For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](../solveradapt/) are for physics editing and contain USD assets only.
 
 ## Features
 
@@ -36,6 +39,7 @@ articulated_alignment/
 ├── run.py
 ├── prepare_data.py
 ├── data/
+│   ├── cabinet20/                      # Included example with real/, usd/ and reference/
 │   └── <object_name>/
 │       ├── usd/                         # Main USD and referenced assets
 │       └── real/
@@ -147,9 +151,9 @@ python run.py
 The unified GUI is the primary user interface:
 
 1. Select the object dataset.
-2. Inspect its USD asset and joint structure.
+2. Inspect its USD asset and click **Generate / Refresh Joint Preview** to populate the joint list.
 3. Select the target joint.
-4. Align the real Start / End meshes with the USD geometry.
+4. Set the joint values and run **Fast V7 Auto Align As Initial Guess** to align the Start and End meshes with the USD geometry.
 5. Adjust alignment and joint parameters.
 6. Click **Save Refined GT**.
 7. Run **Render 1 + 1** to inspect one view per state, then use the full render button (**Render 100 + 100** at the default setting).
@@ -211,7 +215,7 @@ Temporary USD probe, save, and rendering intermediates are created only under `s
 
 ## Current release status
 
-This directory contains the alignment code and the input layout. Supply matching USD, PLY and camera files before launching the workflow.
+The [Cabinet 20 example](data/cabinet20/) includes all alignment inputs and a small set of reference outputs. The application writes new results under `data/cabinet20/sim/` and leaves the reference folder untouched.
 
 
 ## USD texture recovery for articulated assets

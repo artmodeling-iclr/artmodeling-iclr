@@ -9,3 +9,11 @@ data/example/**
 !data/example/**/
 !data/example/**/*.json
 !data/example/**/*.gitkeep
+
+# Keep only the published Cabinet 20 example and its read-only reference.
+!data/cabinet20/
+data/cabinet20/*
+!data/cabinet20/README.md
+!data/cabinet20/real/
+!data/cabinet20/usd/
+!data/cabinet20/reference/
