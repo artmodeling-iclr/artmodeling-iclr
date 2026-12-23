@@ -10,9 +10,11 @@ ArtModeling pairs **497 physical objects across 43 categories** with their artic
 
 | Evaluation | Protocol |
 | --- | --- |
-| Real-input accuracy | Reconstruct geometry and estimate joints from real observations at two articulation states. Compare predictions with the registered USD reference. The four reconstruction methods are evaluated on 153 objects with valid outputs from every method. |
-| Real versus rendered inputs | Run each method on paired captures and renderings with the same object, camera pose, joint state, and reference. For learned part pose estimation, [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) are evaluated on 385 part instances from 174 objects. |
-| Physical consistency | Calibrate on one recorded interaction and evaluate the simulated joint trajectory against a second repetition under the same evaluation excitation. This benchmark covers 24 prismatic and 12 revolute objects. |
+| Real-input accuracy | Reconstruct geometry and estimate joints from real observations at two articulation states. Compare predictions with the registered USD reference. |
+| Real versus rendered inputs | Run each method on paired captures and renderings with the same object, camera pose, joint state, and reference. For learned part pose estimation, evaluate [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) under the same paired-input protocol. |
+| Physical consistency | Calibrate on one recorded interaction and evaluate the simulated joint trajectory against a second repetition under the same evaluation excitation. |
+
+The real-input and paired-input protocols evaluate [ArtGS](https://github.com/YuLiu-LY/ArtGS), [PARIS](https://github.com/3dlg-hcvc/PARIS), [SplArt](https://github.com/ripl/splart), and [DigitalTwinArt](https://github.com/NVlabs/DigitalTwinArt) for reconstruction and articulation estimation.
 
 The [articulated alignment tool](articulated_alignment/) prepares the reference for the first protocol, **Real-input accuracy**. It aligns the USD asset to the real object's start- and end-state meshes in a shared metric coordinate frame. It renders RGBA and depth using the same camera intrinsics and extrinsics as the real captures, and exports aligned OBJ meshes together with the joint axis, pivot, and start and end joint values.
 
