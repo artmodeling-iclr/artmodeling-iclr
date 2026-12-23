@@ -18,10 +18,10 @@ For later sessions, repeat step 3.
 
 Extract the sample ZIP and copy the **whole** sample folder before editing. The model depends on nearby resources. Select the main file in your copy.
 
-| Sample | Main file |
+| Category | File to open |
 | --- | --- |
-| Oven | `oven4/model_oven.usd` |
-| Cabinet | `cabinet19/model_storage_box03_0.usd` |
+| Oven | The main USD in the oven folder |
+| Cabinet | The main USD in the cabinet folder |
 
 You can also supply your own `.usd`, `.usda` or `.usdc` file. No real meshes or camera calibration are required.
 

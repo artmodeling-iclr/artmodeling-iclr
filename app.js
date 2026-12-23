@@ -217,7 +217,10 @@ function openInstance(id, tab = "start") {
 }
 
 document.querySelectorAll(".object-card").forEach((button) => {
-  button.addEventListener("click", () => openInstance(button.dataset.id));
+  button.addEventListener("click", () => {
+    const realView = button.closest("#object-grid").classList.contains("real");
+    openInstance(button.dataset.id, realView ? "start" : "geometry");
+  });
 });
 
 document.querySelector("#dialog-close").addEventListener("click", () => dialog.close());

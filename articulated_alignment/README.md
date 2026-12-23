@@ -6,12 +6,12 @@ Use Articulated Alignment to register a USD asset to the start and end states of
 
 ## First run
 
-**[Cabinet 20 files and reference renders](data/cabinet20/) · [Download cabinet20.zip](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip)**
+**[Example files and reference renders](data/cabinet20/) · [Download the example ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip)**
 
 1. Follow [Installation](#installation) to install Blender and the Python dependencies.
-2. Use the included `data/cabinet20/` directory. If your checkout predates this example, extract the ZIP into `articulated_alignment/data/` once.
-3. Run `python run.py --check-data --model cabinet20` in this directory. Wait for `cabinet20: OK`, then run `python run.py`.
-4. Choose `cabinet20` and `usd/model_cabinet05_0.usd`. Click **Generate / Refresh Joint Preview**. When the joint list is ready, select `RevoluteJoint_cabinet05_left` with moving body `body1`.
+2. Use the example provided in `data/`. If your checkout predates this example, extract the ZIP into `articulated_alignment/data/` once.
+3. Run `python run.py --check-data` in this directory. Confirm that validation reports `OK` for the example, then run `python run.py`.
+4. Select the example and the main USD file in its `usd/` folder. Click **Generate / Refresh Joint Preview**. When the joint list is ready, select the revolute joint for the left door with moving body `body1`.
 5. Set the Start and End angles to −90° and −30° respectively. Choose **Fast V7 Auto Align As Initial Guess** and inspect both states. Adjust the alignment as needed.
 6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the [reference renders](data/cabinet20/README.md#reference-outputs).
 
@@ -39,8 +39,7 @@ articulated_alignment/
 ├── run.py
 ├── prepare_data.py
 ├── data/
-│   ├── cabinet20/                      # Included example with real/, usd/ and reference/
-│   └── <object_name>/
+│   └── <object_name>/                  # One folder per object, including the example
 │       ├── usd/                         # Main USD and referenced assets
 │       └── real/
 │           ├── meshes/
@@ -215,7 +214,7 @@ Temporary USD probe, save, and rendering intermediates are created only under `s
 
 ## Current release status
 
-The [Cabinet 20 example](data/cabinet20/) includes all alignment inputs and a small set of reference outputs. The application writes new results under `data/cabinet20/sim/` and leaves the reference folder untouched.
+The [provided example](data/cabinet20/) includes all alignment inputs and a small set of reference outputs. The application writes new results to the object’s `sim/` folder and leaves the reference folder untouched.
 
 
 ## USD texture recovery for articulated assets
@@ -231,7 +230,9 @@ Texture handling is conditional:
 
 The recovery is applied to the articulated Start/End export only. It does not change joint motion, mesh transforms, camera poses, or the GUI alignment parameters. Per-part `texturd_objs/` and `textured_objs/` exports are not used.
 
-## Texture recovery fix (basket1 report)
+<a name="texture-recovery-fix-basket1-report"></a>
+
+## Texture recovery for missing files
 
 The USD texture recovery path now validates each candidate before selecting it.
 If a USD AssetPath points to a stale authoring temporary directory, the exporter
@@ -246,11 +247,11 @@ GT assets.
 The exporter classifies each used material slot independently:
 
 - `base_color`: preserve the working Blender shader, its linear base color,
-  roughness, metallic value, opacity and other native parameters (`cabinet9`).
+  roughness, metallic value, opacity and other native parameters.
 - `direct_texture` / `uv_mapped_texture`: preserve connected images and their
-  existing UV/Mapping nodes (`fridge3`).
+  existing UV/Mapping nodes.
 - Missing material or declared image: recover only the affected slot using the
-  USD/MDL references and texture search (`basket1`). Unsupported constant
+  USD/MDL references and texture search. Unsupported constant
   materials are restored as shader parameters, without generating color images.
 
 These types can coexist on different parts or different faces of one mesh.
@@ -279,10 +280,10 @@ OBJ/MTL files remain available as geometry interchange/debug outputs and as a
 backward-compatible fallback for older datasets that do not contain native scenes.
 
 This design supports all three cases, including mixed assets:
-- Assets such as `fridge3`: preserve the valid texture already visible in Blender.
-- Assets such as `basket1`: run the existing missing-texture recovery first, then
+- Preserve valid textures already visible in Blender.
+- For missing textures, run recovery first, then
   save and render the repaired native Blender scene.
-- Assets such as `cabinet9`: preserve native constant-color shaders without
+- Preserve native constant-color shaders without
   converting their colors into small sRGB image textures.
 
 After updating the material handling code, save Refined GT again before rendering
@@ -293,7 +294,7 @@ pixel-identical Blender and Isaac Sim output.
 
 ## MDL metal materials without Blender nodes
 
-Assets such as `cabinet15` can bind a valid MDL material even when Blender imports
+An asset can bind a valid MDL material even when Blender imports
 an empty, non-node material. The recovery reads named MDL texture inputs and
 literal defaults, with USD shader inputs overriding those defaults.
 

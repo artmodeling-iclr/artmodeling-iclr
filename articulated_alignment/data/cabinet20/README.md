@@ -1,4 +1,6 @@
-# Cabinet 20
+<a name="cabinet-20"></a>
+
+# Articulated alignment example
 
 [Download this example as a ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Install Articulated Alignment](https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/articulated_alignment#installation)
 
@@ -6,18 +8,18 @@ This example pairs measured meshes of a wooden cabinet with the matching articul
 
 ## Run the example
 
-A current checkout includes this directory. If you downloaded the ZIP separately, extract it into `articulated_alignment/data/`. The main USD should be at `articulated_alignment/data/cabinet20/usd/model_cabinet05_0.usd`. Keep the USD resources and textures in their original folders.
+A current checkout includes this directory. If you downloaded the ZIP separately, extract it into `articulated_alignment/data/`. The extracted object folder should contain `real/`, `usd/` and `reference/` side by side. Keep the USD resources and textures in their original folders.
 
 From `articulated_alignment/`, validate the object and launch the GUI.
 
 ```bash
-python run.py --check-data --model cabinet20
+python run.py --check-data
 python run.py
 ```
 
-1. Confirm the data check reports `cabinet20: OK`.
-2. Select `cabinet20` and `usd/model_cabinet05_0.usd`. Click **Generate / Refresh Joint Preview** to build the joint list.
-3. Select `RevoluteJoint_cabinet05_left` with moving body `body1`. Set the Start angle to −90° and the End angle to −30°.
+1. Confirm the data check reports `OK` for the example.
+2. Select the example and the main file in its `usd/` folder. Click **Generate / Refresh Joint Preview** to build the joint list.
+3. Select the left door’s revolute joint with moving body `body1`. Set the Start angle to −90° and the End angle to −30°.
 4. Click **Fast V7 Auto Align As Initial Guess**. Check the cabinet body and the left door against the measured meshes in both states. Adjust the fit as needed.
 5. Click **Save Refined GT**, then **Render 1 + 1**. Results go into `sim/` alongside the inputs.
 
