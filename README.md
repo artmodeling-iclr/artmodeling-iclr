@@ -87,7 +87,7 @@ python run.py
 
 #### Part pose estimation
 
-The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples use the same three objects as Figure 4 of the paper. The downloaded views may differ from those in the figure. Within each pair, the real capture and rendering share the same viewpoint and joint state.
+The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples use the same three objects as Figure 4 of the paper. Within each pair, the real capture and rendering share the same viewpoint and joint state.
 
 **[Browse the paired examples](paired-part-pose-comparison/) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Data formats](paired-part-pose-comparison/README.md#data-formats)**
 

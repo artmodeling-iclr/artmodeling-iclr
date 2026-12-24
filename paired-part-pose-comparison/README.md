@@ -2,7 +2,7 @@
 
 [ArtModeling benchmark](https://github.com/artmodeling-iclr/artmodeling-iclr#part-pose-estimates) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip)
 
-These examples use the same three objects as Figure 4 of the paper. The camera views may differ from the figure. Within each pair, the real capture and rendering share the same camera calibration and joint state.
+These examples use the same three objects as Figure 4 of the paper. Within each pair, the real capture and rendering share the same camera calibration and joint state.
 
 Each pair is available as point clouds for GAPartNet and RGB-D images with annotations for CAP-Net.
 
