@@ -24,7 +24,7 @@ For a new object, supply a USD bundle, six PLY meshes and two camera JSON files 
 - Preview static, dynamic, and whole-object geometry.
 - Align USD geometry to real Start / End meshes in the GUI.
 - Adjust global and joint-related parameters interactively.
-- Save an alignment session and export refined GT geometry.
+- Export the aligned geometry and joint parameters for both states.
 - Render Start / End RGBA and depth images using camera calibration JSON files.
 - Operate without source RGB/RGBA photographs.
 
@@ -165,7 +165,7 @@ The following command-line options are intended for maintainers and automation, 
 
 - `python run.py --check-data`: validate USD presence, six meshes, camera poses, and intrinsics.
 - `python run.py --check-assets --model <object_name>`: inspect USD asset references using Blender.
-- `python run.py --preview --model <object_name>`: render `0000.png` for each state from a saved GUI alignment. Like the GUI's Render 1 + 1 button, this updates only that frame's RGBA/depth files and preserves all other rendered frames.
+- `python run.py --preview --model <object_name>`: render `0000.png` for each state from the exported geometry. Like the GUI's Render 1 + 1 button, this updates only that frame's RGBA/depth files and preserves all other rendered frames.
 - `python run.py --render --model <object_name>`: render the configured number of frames for each state.
 
 `prepare_data.py` is an optional packaging utility. It copies a USD asset bundle, six meshes, and camera JSON files into the standard layout. It does not copy or require source photographs.
@@ -195,9 +195,10 @@ data/<object_name>/
     ├── transforms_train_start.json       # Canonical Start camera poses
     ├── transforms_train_end.json         # Canonical End camera poses
     ├── transforms_train.json            # Combined camera-pose file
-    ├── alignment_session.json            # Saved GUI alignment parameters
     └── screenshots/                      # Optional GUI screenshots
 ```
+
+Choose **Save Refined GT** to write the aligned geometry and joint parameters to `sim/gt/`. You can reopen the project and render from those files. The editor does not restore individual adjustment values.
 
 The `sim/` directory is created automatically when results are saved. Blender renders directly into a temporary candidate under this object's `sim/.work/`; the application does not use the user's profile Temp directory for project work. The object directory remains the dataset root; only generated artifacts are redirected into `sim/`. No source photographs are required. Blender renders new RGBA and depth images from the refined GT geometry and the camera calibration supplied under `real/`.
 

@@ -397,22 +397,19 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.model and self.usd_path:
             alignment=E.saved_alignment(self.model,self.usd_path)
             if alignment:
-                cfg=alignment['session']['params']
-                saved=alignment['session']['selected_joint']
+                saved = alignment["joint"]
                 for i,joint in enumerate(self.joints):
-                    if (joint['joint_index'],joint['moving_body'])==(saved['joint_index'],saved['moving_body']):
-                        self.joint_combo.setCurrentIndex(i); break
-                self.params=R.RefineParams.from_scale_and_rigid(cfg['scale'],cfg['rigid_transform'],
-                    q_start=cfg['q_start'],q_end=cfg['q_end'],base_value=cfg['base_value'],swapped=cfg['swapped'],angle_unit=cfg.get('angle_unit','deg'))
-                for key in ('axis_translation','axis_rotation_deg','axis_center_rotation_deg','dynamic_translation_start',
-                            'dynamic_translation_end','dynamic_rotation_deg_start','dynamic_rotation_deg_end'):
-                    setattr(self.params,key,np.asarray(cfg.get(key,[0,0,0]),dtype=float))
-                self.params.axis_flipped=cfg.get('axis_flipped',False)
-                self.params.whole_rigid_gt=cfg.get('whole_rigid_gt',False)
+                    if (joint["joint_index"] == saved["joint_id"] and
+                            saved.get("moving_body") in (None, joint["moving_body"])):
+                        self.joint_combo.setCurrentIndex(i)
+                        break
+                motion = saved["motion"]
+                start, end = motion[motion["type"]]
+                self.params = R.RefineParams(q_start=start, q_end=end, swapped=alignment["swapped"])
                 self.apply_params_to_controls(); self.update_mapping_label()
                 self._alignment=alignment; self.saved_ok=True
                 self.render_btn.setEnabled(True); self.render_one_btn.setEnabled(True)
-                self.append_log('Loaded saved GT: '+str(alignment['gt']))
+                self.append_log('Loaded exported geometry for rendering. Run Auto Align to edit a new fit.')
 
     def load_joints(self) -> None:
         self.joints = R.load_joint_legend(self.usd_path) if self.usd_path else []
@@ -725,16 +722,16 @@ class MainWindow(QtWidgets.QMainWindow):
             frames=settings.CONFIG['frames_per_state'],
         )
 
-    def save_done(self, session: dict[str, Any]) -> None:
-        self._alignment=E.saved_alignment(self.model,self.usd_path)
+    def save_done(self, result: dict[str, Any]) -> None:
+        self._alignment = result
         self.saved_ok = True
         self.render_btn.setEnabled(True)
         self.render_one_btn.setEnabled(True)
-        self.append_log(f"Session: {session.get('gt')}")
-        if session.get("disk_metrics"):
-            self.metrics_text.setPlainText(R.format_metrics(session["disk_metrics"]))
+        self.append_log(f"Exported GT: {result['gt']}")
+        if result.get("disk_metrics"):
+            self.metrics_text.setPlainText(R.format_metrics(result["disk_metrics"]))
             self.append_log("Disk metrics:")
-            self.append_log(R.format_metrics(session["disk_metrics"]))
+            self.append_log(R.format_metrics(result["disk_metrics"]))
         self.view_buttons["end"].setChecked(True)
         self.refresh_scene()
         QtWidgets.QMessageBox.information(self, "Saved", "Refined GT saved and checked.")

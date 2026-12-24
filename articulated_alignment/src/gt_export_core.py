@@ -309,7 +309,6 @@ def save_refined_gt(
         raise FileNotFoundError(usd_path)
     blender = R.find_blender(blender)
     output_dir = sim_dir(model)
-    session_path = output_dir / "alignment_session.json"
     work_root = model_work_dir(model.model_dir, "save_")
     cfg = params.to_config(joint)
     cfg["source_frame"] = float(source_frame)
@@ -332,8 +331,18 @@ def save_refined_gt(
             "--source-frame", str(source_frame),
             "--angle-unit", params.angle_unit,
         ], log_cb, work_dir=work_root)
-        export_check = validate_v7_export_files(candidate, log_cb)
-        backup = backup_gt(model.model_dir, log_cb)
+        validate_v7_export_files(candidate, log_cb)
+        # Keep the source and state mapping with the exported joint. Rendering
+        # uses the baked geometry and never needs a saved GUI transform.
+        joint_file = candidate / "trans.json"
+        motion = load_json(joint_file)
+        motion["input"].update(
+            usd=_relative(usd_path, model.model_dir),
+            moving_body=joint.get("moving_body"),
+            swapped=bool(params.swapped),
+        )
+        save_json(joint_file, motion)
+        backup_gt(model.model_dir, log_cb)
         gt = output_dir / "gt"
         if gt.exists():
             shutil.rmtree(gt)
@@ -343,48 +352,46 @@ def save_refined_gt(
         transforms = write_canonical_transforms(model.model_dir, model.real_dir, params.swapped, frames)
         disk_metrics = compute_disk_metrics(model, gt, params.swapped)
         R.log_line(log_cb, "保存后已从磁盘重新读取 GT/REAL 并复算 overlay metrics。")
-        session = {
-            "version": "alignment_session_v1",
-            "usd": _relative(usd_path, model.model_dir),
-            "selected_joint": {
-                "color": joint.get("color"),
-                "joint_index": int(joint["joint_index"]),
-                "joint_name": joint.get("joint_name"),
-                "joint_type": joint.get("joint_type"),
-                "moving_body": joint.get("moving_body"),
-            },
-            "params": cfg,
-            "metrics": metrics or {},
-            "disk_metrics": disk_metrics,
-            "export_check": {key: {k: (v.replace(str(candidate), 'gt') if isinstance(v,str) else v)
-                                      for k,v in values.items()} for key,values in export_check.items()},
-            "backup": None if backup is None else _relative(backup, model.model_dir),
-            "gt": "sim/gt",
-            "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
-        save_json(session_path, session)
         R.log_line(log_cb, f"Refined GT 已保存: {gt}")
-        return session | {"gt": str(gt), "transforms": {k: str(v) for k, v in transforms.items()}}
+        return {"gt": str(gt), "swapped": bool(params.swapped), "disk_metrics": disk_metrics,
+                "transforms": {k: str(v) for k, v in transforms.items()}}
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)
         cleanup_model_work(work_root)
 
 
 def saved_alignment(model, usd_path=None):
-    output_dir = model.model_dir / 'sim'
-    path = output_dir / 'alignment_session.json'
+    """Discover renderable geometry without restoring the editor's settings."""
+    gt = model.model_dir / "sim" / "gt"
+    path = gt / "trans.json"
     if not path.is_file():
         return None
-    session=load_json(path)
-    usd=(model.model_dir/session['usd']).resolve()
-    if usd_path is not None and usd!=Path(usd_path).resolve():
+    for state in ("start", "end"):
+        if not all((gt / state / f"{state}{suffix}").is_file() for suffix in (".obj", "_rotate.ply")):
+            return None
+    source = load_json(path)["input"]
+    if source.get("usd"):
+        usd = (model.model_dir / source["usd"]).resolve()
+    elif len(model.usd_paths) == 1:
+        usd = model.usd_paths[0].resolve()
+    else:
         return None
-    gt=output_dir/'gt'
-    if not all((gt/state/f'{state}.obj').is_file() for state in ('start','end')):
+    if usd_path is not None and usd != Path(usd_path).resolve():
         return None
-    if session.get('version')!='alignment_session_v1':
-        return None
-    return {'gt':str(gt),'usd':str(usd),'swapped':bool(session['params']['swapped']),'session':session}
+    swapped = source.get("swapped")
+    if swapped is None:
+        # Older exports only identify the real view by its camera poses.
+        saved = gt.parent / "transforms_train_start.json"
+        if not saved.is_file():
+            return None
+        poses = [frame["transform_matrix"] for frame in load_json(saved)["frames"]]
+        real = observed_transforms(model.real_dir)
+        matches = [state for state, views in real.items()
+                   if [f["transform_matrix"] for f in views["frames"][:len(poses)]] == poses]
+        if not matches:
+            return None
+        swapped = matches == ["end"]
+    return {"gt": str(gt), "usd": str(usd), "swapped": bool(swapped), "joint": source}
 
 
 def render_refined_gt(model, *, alignment=None, blender=None, frames=None, engine=None, log_cb=None):

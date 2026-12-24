@@ -43,7 +43,7 @@ def main():
             parser.error('Model not found; run --check-data first')
         alignment = exporter.saved_alignment(model)
         if alignment is None:
-            parser.error('No saved GT/session. Align and save in the GUI first.')
+            parser.error('No exported GT found. Align and save in the GUI first.')
         exporter.render_refined_gt(model, alignment=alignment, frames=1 if args.preview else config.CONFIG['frames_per_state'], log_cb=print)
         return 0
     from gt_refine_gui import main as gui

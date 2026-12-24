@@ -4,7 +4,9 @@
 
 [Download this example as a ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Install Articulated Alignment](https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/articulated_alignment#installation)
 
-This example pairs measured meshes of a wooden cabinet with the matching articulated USD model. The left door rotates about a vertical hinge. Start with the door open and align the second state with the door closer to the cabinet.
+ArtGS reconstructed the meshes in `real/` from real captures of a cabinet. Align the textured USD model to both states as the left door moves from −90° to −30°.
+
+We used the USD body width and door height to convert the meshes and camera centers to a common length unit. The [coordinate record](coordinate_frame.json) gives the conversion, world axes and original file hashes. The reference renders use one rigid pose for both states and preserve the original USD dimensions. Because the USD supplies the length reference, this example cannot independently validate those dimensions.
 
 ## Run the example
 
@@ -20,7 +22,7 @@ python run.py
 1. Confirm the data check reports `OK` for the example.
 2. Select the example and the main file in its `usd/` folder. Click **Generate / Refresh Joint Preview** to build the joint list.
 3. Select the left door’s revolute joint with moving body `body1`. Set the Start angle to −90° and the End angle to −30°.
-4. Click **Fast V7 Auto Align As Initial Guess**. Check the cabinet body and the left door against the measured meshes in both states. Adjust the fit as needed.
+4. Click **Fast V7 Auto Align As Initial Guess**. Each run samples the surfaces again, so the initial fit can vary. Check the orientation of the body and the door against both reconstructed states. Adjust the fit as needed.
 5. Click **Save Refined GT**, then **Render 1 + 1**. Results go into `sim/` alongside the inputs.
 
 ## Included inputs

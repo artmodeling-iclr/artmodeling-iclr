@@ -110,6 +110,43 @@ class RenderOutputTests(unittest.TestCase):
             self.assertTrue(all(p.read_bytes() == b"new-frame" for p in folder.glob("*.png")))
 
 
+class SavedGeometryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="saved-gt-")
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.gt = root / "sim" / "gt"
+        self.usd = root / "usd" / "asset.usda"
+        self.usd.parent.mkdir()
+        self.usd.touch()
+        self.model = core.ModelInfo("fixture", root, root/"real", root/"real"/"meshes", [self.usd])
+        self.model.real_dir.mkdir()
+        for state in ("start", "end"):
+            (self.gt / state).mkdir(parents=True)
+            for suffix in (".obj", "_rotate.ply"):
+                (self.gt / state / (state + suffix)).touch()
+        self.source = {"joint_id": 1, "motion": {"type": "rotate", "rotate": [-90, -30]}}
+
+    def test_saved_joint_and_swapped_mapping(self):
+        self.source.update(swapped=True, usd="usd/asset.usda", moving_body="body1")
+        exporter.save_json(self.gt/"trans.json", {"input": self.source})
+        found = exporter.saved_alignment(self.model, self.usd)
+        self.assertTrue(found["swapped"])
+        self.assertEqual(found["joint"], self.source)
+        self.assertIsNone(exporter.saved_alignment(self.model, self.usd.with_name("other.usda")))
+        (self.gt / "end" / "end_rotate.ply").unlink()
+        self.assertIsNone(exporter.saved_alignment(self.model))
+
+    def test_state_mapping_from_older_cameras(self):
+        exporter.save_json(self.gt/"trans.json", {"input": self.source})
+        for n, state in enumerate(("start", "end")):
+            pose = [[1,0,0,n], [0,1,0,0], [0,0,1,0], [0,0,0,1]]
+            views = {"frames": [{"transform_matrix": pose}]}
+            exporter.save_json(self.model.real_dir/f"transforms_train_{state}.json", views)
+        exporter.save_json(self.gt.parent/"transforms_train_start.json", views)
+        self.assertTrue(exporter.saved_alignment(self.model)["swapped"])
+
+
 class UsdDiscoveryTests(unittest.TestCase):
     def test_all_supported_usd_extensions_are_discovered(self):
         with tempfile.TemporaryDirectory(prefix="articulated-usd-test-") as tmp:

@@ -14,6 +14,7 @@ data/example/**
 !data/cabinet20/
 data/cabinet20/*
 !data/cabinet20/README.md
+!data/cabinet20/coordinate_frame.json
 !data/cabinet20/real/
 !data/cabinet20/usd/
 !data/cabinet20/reference/

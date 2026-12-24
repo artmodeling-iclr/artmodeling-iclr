@@ -68,8 +68,9 @@ def worker(project, blender):
         exporter.render_refined_gt(model,frames=1,log_cb=log.append)
     except Exception:
         print('\n'.join(log[-50:]),flush=True);raise
-    saved=json.loads((root/'sim/alignment_session.json').read_text())
-    assert saved['usd']=='usd/model.usda' and saved['gt']=='sim/gt'
+    assert not (root/'sim/alignment_session.json').exists()
+    saved=json.loads((root/'sim/gt/trans.json').read_text())['input']
+    assert saved['usd']=='usd/model.usda' and saved['swapped']
     assert exporter.saved_alignment(model,source)['swapped']
     for state in ('start', 'end'):
         assert (output/state/'train/rgba/0000.png').is_file()
@@ -78,7 +79,7 @@ def worker(project, blender):
             folder=output/state/'train'/channel
             assert {path.name for path in folder.glob('*.png')}=={'0000.png','0001.png'}
             assert (folder/'0001.png').read_bytes()==retained[state,channel]
-    # Fresh process from a different cwd: load portable session, not originals.
+    # Fresh process from a different cwd with only the exported geometry.
     env={**os.environ,'QT_QPA_PLATFORM':'offscreen','PYTHONPATH':''}
     result=subprocess.run([sys.executable,str(project/'run.py'),'--config',str(config_path),'--check-data','--model','fixture'],
                            cwd=project.parent,env=env,capture_output=True,text=True)
@@ -92,7 +93,7 @@ def worker(project, blender):
     finally:
         window.plotter.close();window.close()
     run(project/'src/check_usd_assets.py',source)
-    print('PASS: relocated package: USD/probe/joint preview/GT save/render without source photographs/Swap/intrinsics/session/GUI/data and asset checks',flush=True)
+    print('PASS: relocated package, USD, preview, GT export, render, swap, intrinsics, GUI and asset checks',flush=True)
 
 
 if __name__=='__main__':
@@ -107,6 +108,7 @@ if __name__=='__main__':
         with tempfile.TemporaryDirectory(prefix='articulated portable ') as tmp:
             project=Path(tmp)/'relocated project'
             shutil.copytree(source,project,ignore=shutil.ignore_patterns('data','__pycache__','*.pyc','config.json'))
-            env={**os.environ,'PYTHONPATH':'','QT_QPA_PLATFORM':'offscreen','PYTHONDONTWRITEBYTECODE':'1'}
+            env={**os.environ,'PYTHONPATH':'','PYTHONDONTWRITEBYTECODE':'1'}
+            env.setdefault('QT_QPA_PLATFORM','offscreen')
             subprocess.run([sys.executable,str(project/'tests/smoke_portable.py'),'--blender',args.blender,'--worker',str(project)],
                            cwd=tmp,env=env,check=True)

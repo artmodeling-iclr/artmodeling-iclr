@@ -1,0 +1,66 @@
+{
+  "geometry": "ArtGS reconstruction from real captures",
+  "coordinates": "World lengths in USD asset units",
+  "reference_unit": "m",
+  "conversion_basis": "The cabinet width and axial door height at the two states give four ratios of ArtGS lengths to USD lengths. The world axes follow the oriented bounding box of the two static meshes together. We compared several uniform conversions and checked these units and axes with Fast V7. The USD asset supplies the length reference.",
+  "reference_body_width_m": 0.6,
+  "artgs_body_widths": {
+    "start": 0.42189435025940214,
+    "end": 0.4223001562578996
+  },
+  "reference_door_height_m": 0.496,
+  "artgs_door_spans": {
+    "start": 0.3322658184114424,
+    "end": 0.3380698438741569
+  },
+  "axis_in_reconstruction": [
+    -0.001937693583382648,
+    -0.06972990419098554,
+    0.9975640259176817
+  ],
+  "factor_rule": "Reciprocal of the arithmetic mean of the four ArtGS-to-USD ratios, rounded to three significant digits.",
+  "operation": "Column vectors: X_new = factor * B @ X_ArtGS, camera center C_new = factor * B @ C_ArtGS, camera-to-world rotation R_new = B @ R_ArtGS",
+  "world_rotation_B": [
+    [
+      -0.6875469370402052,
+      0.72437883262223,
+      0.050542222106743764
+    ],
+    [
+      -0.7260011436954774,
+      -0.6843875030339349,
+      -0.06735046431788233
+    ],
+    [
+      -0.01419678553373184,
+      -0.08300031650440244,
+      0.99644839241211
+    ]
+  ],
+  "world_unit_multiplier": 1.45,
+  "applies_to": [
+    "ArtGS mesh vertices",
+    "ArtGS joint origin and axis mesh",
+    "camera centers"
+  ],
+  "unchanged": [
+    "USD source",
+    "relative camera rotations",
+    "intrinsics",
+    "joint angles",
+    "ArtGS topology and vertex colors"
+  ],
+  "input_sha256": {
+    "real/meshes/axis_0_r.ply": "d2cb06d39bb160be13bd7d99edf1babd3df6b68c9b96b71516988a807caeacd4",
+    "real/meshes/end_-1.ply": "f1e388b1e7fb859804b2a8faa35f16b285a0fe1ef803a57a637c4e241de2725e",
+    "real/meshes/end_0.ply": "c1671e3e8e83e694287d1745ba4c737a2133988521f540aeedde4660cffb13cb",
+    "real/meshes/end_1.ply": "aeb67824ebe251eac2e01712f35010a8de68605da90225e24235e743945ccb6b",
+    "real/meshes/start_-1.ply": "d2da6ce5844ea7b0a7ff1097798906ad55d7c80763eda396131854a70c4a3c7f",
+    "real/meshes/start_0.ply": "60e7d2b7c5601b62fed8c47c0311daa14f119d1a33310b36e7d9fbed6851c762",
+    "real/meshes/start_1.ply": "d539a4c09034df601bbbc9728cbfa10ed43e1a4fd2c1722028e540ae9650c613",
+    "real/transforms_train.json": "6f10d98c6400baf114b2b61ffcaf0614c261b6c01e07b8bfb4eecb2403fb2531",
+    "real/transforms_train_end.json": "169cd092fcd98173884b418da830eae6b0891de954ae83ded949c295738a95c7",
+    "real/transforms_train_start.json": "0a79fe052468c8fe3feae931ed12c7b2108e78193aef4a294b209b7dbe173b2a"
+  },
+  "geometry_export": "One rigid pose refined jointly from the static body and door in both states, with the original USD dimensions and joint angles held fixed."
+}
