@@ -87,17 +87,19 @@ python run.py
 
 #### Part pose estimation
 
-We provide three paired examples for [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet). Each pair shows the same object from the same viewpoint and in the same joint state. The figure compares predicted 3D part boxes on real captures (left) and renderings (right).
+The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples use the same three objects as Figure 4 of the paper. The downloaded views may differ from those in the figure. Within each pair, the real capture and rendering share the same viewpoint and joint state.
 
 **[Browse the paired examples](paired-part-pose-comparison/) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Data formats](paired-part-pose-comparison/README.md#data-formats)**
 
 ![Three paired real and rendered RGB-D views with 3D part boxes predicted by GAPartNet and CAP-Net](docs/figures/part-pose.png)
 
+*Figure 4. Predicted 3D part boxes on real captures (left) and renderings (right).*
+
 ### 3. Physical consistency
 
-We use [VideoArtGS](https://github.com/YuLiu-LY/VideoArtGS) to extract joint trajectories from two recordings of the same interaction. We calibrate friction, stiffness and damping on the first recording. We then apply the same force or torque sequence to every parameter configuration and compare each simulated trajectory with the second recording.
+**Video-based calibration and evaluation (Section 4.4).** We use [VideoArtGS](https://github.com/YuLiu-LY/VideoArtGS) to extract joint trajectories from two repetitions of an interaction. We fit friction, stiffness and damping on the first repetition. We then apply the same independently determined force or torque sequence to each parameter configuration and compare the simulated motion with the second repetition.
 
-[Physical fidelity experiments](https://artmodeling-iclr.github.io/artmodeling-iclr/#physical-fidelity-evaluation)
+**Motion capture and load tests (Section 4.5).** We check the VideoArtGS trajectories against independent measurements from a 90 Hz optical–inertial motion capture system. In the [load tests](https://artmodeling-iclr.github.io/artmodeling-iclr/#physical-fidelity-evaluation), we compare simulated and measured motion as we vary the suspended mass, added load or direction of pull. We keep one set of physical parameters per object across all trials.
 
 ## SolverAdapt
 

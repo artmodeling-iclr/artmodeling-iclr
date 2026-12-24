@@ -138,7 +138,7 @@ function partCard(part) {
   const name = document.createElement("h4");
   name.textContent = part.name;
   detail.append(label, name, physicsMetrics([
-    ["Mass", `${physicalNumber(part.mass_kg)} kg`],
+    ["Mass", `${Number(part.mass_kg.toFixed(6))} kg`],
     ["Envelope density", `${physicalNumber(part.effective_bulk_density_kg_m3)} kg/m³`],
   ]));
   for (const material of part.materials || []) {
@@ -163,7 +163,7 @@ async function renderPhysicsTab(id) {
   panel.className = "dialog-physics";
   const note = document.createElement("p");
   note.className = "physics-note";
-  note.textContent = "Estimated values";
+  note.textContent = "Loading physical properties…";
   panel.append(note);
   dialogContent.append(panel);
 
@@ -176,7 +176,7 @@ async function renderPhysicsTab(id) {
       return;
     }
     const totalMass = values.parts.reduce((sum, part) => sum + part.mass_kg, 0);
-    note.textContent = `Estimated part values · Total mass: ${physicalNumber(totalMass)} kg`;
+    note.textContent = `Total mass ${totalMass.toFixed(2)} kg · Part masses from the USD model · Estimated material properties`;
     const overview = document.createElement("figure");
     overview.className = "physics-overview";
     overview.append(physicsImage(values.image, `${instances[id].title} complete asset render`));
