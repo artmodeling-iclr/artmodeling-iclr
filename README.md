@@ -85,14 +85,13 @@ python run.py
 
 <a name="part-pose-estimates"></a>
 
-<details>
-<summary><strong>Part pose estimates</strong></summary>
+#### Part pose estimation
 
-We also evaluate [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) under the paired-input protocol. Each example below shows the real observation on the left and the corresponding rendering on the right.
+We provide three paired examples for [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet). Each pair shows the same object from the same viewpoint and in the same joint state. The figure compares predicted 3D part boxes on real captures (left) and renderings (right).
+
+**[Browse the paired examples](paired-part-pose-comparison/) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Data formats](paired-part-pose-comparison/README.md#data-formats)**
 
 ![Three paired real and rendered RGB-D views with 3D part boxes predicted by GAPartNet and CAP-Net](docs/figures/part-pose.png)
-
-</details>
 
 ### 3. Physical consistency
 
