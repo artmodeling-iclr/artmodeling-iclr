@@ -1,6 +1,6 @@
 # Articulated Alignment
 
-[ArtModeling](https://github.com/artmodeling-iclr/artmodeling-iclr) · [Input layout](#required-input-data) · [Installation](#installation) · [Launch](#launch-the-gui) · [Outputs](#generated-outputs) · [Advanced options](#optional-utilities)
+[ArtModeling](https://github.com/Open-X-Humanoid/ArtModeling) · [Input layout](#required-input-data) · [Installation](#installation) · [Launch](#launch-the-gui) · [Outputs](#generated-outputs) · [Advanced options](#optional-utilities)
 
 Use Articulated Alignment to register a USD asset to the start and end states of a real object. The GUI saves the aligned reference and renders both states from calibrated camera poses.
 
@@ -15,7 +15,7 @@ Use Articulated Alignment to register a USD asset to the start and end states of
 5. Set the Start and End angles to −90° and −30° respectively. Choose **Fast V7 Auto Align As Initial Guess** and inspect both states. Adjust the alignment as needed.
 6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the corresponding image in the example’s `reference/` folder.
 
-For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/solveradapt) are for physics editing and contain USD assets only.
+For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](https://github.com/Open-X-Humanoid/ArtModeling/tree/main/solveradapt) are for physics editing and contain USD assets only.
 
 ## Features
 

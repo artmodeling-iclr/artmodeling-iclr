@@ -1,6 +1,6 @@
 # Paired part pose estimation
 
-[ArtModeling benchmark](https://github.com/artmodeling-iclr/artmodeling-iclr#part-pose-estimates) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip)
+[ArtModeling benchmark](https://github.com/Open-X-Humanoid/ArtModeling#part-pose-estimates) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip)
 
 These examples show three objects.
 
