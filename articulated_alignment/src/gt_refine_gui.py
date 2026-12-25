@@ -185,28 +185,24 @@ class MainWindow(QtWidgets.QMainWindow):
             cb.toggled.connect(self.refresh_scene)
         form.addWidget(display_box)
 
-        sim_box = QtWidgets.QGroupBox("E. Global Sim(3)")
-        sim_l = QtWidgets.QGridLayout(sim_box)
-        self.scale_spin = self.spin(0.1, 10.0, 0.001, 6)
+        rigid_box = QtWidgets.QGroupBox("E. Global Rigid Transform")
+        rigid_l = QtWidgets.QGridLayout(rigid_box)
         self.t_spins = [self.spin(-20.0, 20.0, 0.001, 6) for _ in range(3)]
         self.r_spins = [self.spin(-360.0, 360.0, 0.1, 4) for _ in range(3)]
         row = 0
-        sim_l.addWidget(QtWidgets.QLabel("Scale"), row, 0)
-        sim_l.addWidget(self.scale_spin, row, 1)
-        row += 1
         for label, sp in zip(("Tx", "Ty", "Tz"), self.t_spins):
-            sim_l.addWidget(QtWidgets.QLabel(label), row, 0)
-            sim_l.addWidget(sp, row, 1)
+            rigid_l.addWidget(QtWidgets.QLabel(label), row, 0)
+            rigid_l.addWidget(sp, row, 1)
             row += 1
         for label, sp in zip(("Rx", "Ry", "Rz"), self.r_spins):
-            sim_l.addWidget(QtWidgets.QLabel(label), row, 0)
-            sim_l.addWidget(sp, row, 1)
+            rigid_l.addWidget(QtWidgets.QLabel(label), row, 0)
+            rigid_l.addWidget(sp, row, 1)
             row += 1
         self.center_combo = QtWidgets.QComboBox()
         self.center_combo.addItems(["GT bbox center", "selected joint pivot", "GT joint axis", "world origin"])
-        sim_l.addWidget(QtWidgets.QLabel("Rotation center"), row, 0)
-        sim_l.addWidget(self.center_combo, row, 1)
-        form.addWidget(sim_box)
+        rigid_l.addWidget(QtWidgets.QLabel("Rotation center"), row, 0)
+        rigid_l.addWidget(self.center_combo, row, 1)
+        form.addWidget(rigid_box)
 
         q_box = QtWidgets.QGroupBox("F. Joint Values")
         q_l = QtWidgets.QGridLayout(q_box)
@@ -315,7 +311,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.usd_combo.currentIndexChanged.connect(self.usd_changed)
         self.joint_combo.currentIndexChanged.connect(self.joint_changed)
         for sp in [
-            self.scale_spin, *self.t_spins, *self.r_spins,
+            *self.t_spins, *self.r_spins,
             self.q_start, self.q_end,
             *self.axis_t_spins, *self.axis_r_spins, *self.axis_center_r_spins,
             *self.dyn_t_spins["start"], *self.dyn_r_spins["start"],
@@ -503,7 +499,6 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def apply_params_to_controls(self) -> None:
         self._updating_controls = True
-        self.scale_spin.setValue(float(self.params.scale))
         for sp, v in zip(self.r_spins, self.params.rotation_deg):
             sp.setValue(float(v))
         for sp, v in zip(self.t_spins, self.params.translation):
@@ -533,7 +528,6 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         old = copy.deepcopy(self.params)
         new = copy.deepcopy(self.params)
-        new.scale = self.scale_spin.value()
         new.translation = np.asarray([s.value() for s in self.t_spins], dtype=np.float64)
         new.rotation_deg = np.asarray([s.value() for s in self.r_spins], dtype=np.float64)
         new.q_start = self.q_start.value()

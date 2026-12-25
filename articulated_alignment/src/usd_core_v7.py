@@ -95,10 +95,6 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--trim", type=float, default=0.80)
     p.add_argument("--part-weight", type=float, default=0.78,
                    help="存在真机 _1/-1 PLY 时，dynamic/static 对 joint 选择的总权重")
-    p.add_argument("--scale", type=float, default=None, help="显式 USD->真机统一缩放；省略时自动估计")
-    p.add_argument("--scale-min", type=float, default=1e-4)
-    p.add_argument("--scale-max", type=float, default=1e4)
-    p.add_argument("--no-scale-refine", action="store_true", help="关闭选中 joint 后利用 static 部分的小范围缩放细化")
     p.add_argument("--ascii-ply", action="store_true")
     p.add_argument("--no-triangulate", action="store_true")
     args = p.parse_args(raw)
@@ -108,10 +104,6 @@ def parse_args() -> argparse.Namespace:
         p.error("--trim 建议在 [0.4, 1.0]")
     if not (0.0 <= args.part_weight <= 0.95):
         p.error("--part-weight 应在 [0, 0.95]")
-    if args.scale is not None and args.scale <= 0:
-        p.error("--scale 必须 > 0")
-    if args.scale_min <= 0 or args.scale_max <= args.scale_min:
-        p.error("--scale-min/--scale-max 无效")
     return args
 
 
@@ -863,7 +855,7 @@ def bbox_diag(points: np.ndarray) -> float:
 
 
 def robust_pca_extents(points: np.ndarray, qlo: float = 0.02, qhi: float = 0.98) -> np.ndarray:
-    """旋转不敏感的稳健三轴尺寸，用于 USD->真机统一 scale。"""
+    """旋转不敏感的稳健三轴尺寸，用于比较候选部件。"""
     if len(points) < 20:
         return np.ones(3, dtype=np.float64)
     pts = np.asarray(points, dtype=np.float64)
@@ -883,30 +875,6 @@ def robust_size(points: np.ndarray) -> float:
     e = robust_pca_extents(points)
     # 几何平均比 bbox diagonal 更不容易被一块打开的门/少量离群点支配。
     return float(np.exp(np.mean(np.log(np.maximum(e, 1e-9)))))
-
-
-def estimate_global_scale(src: np.ndarray, real_a: np.ndarray, real_b: np.ndarray, lo: float, hi: float) -> float:
-    se = robust_pca_extents(src)
-    ratios = []
-    for tgt in (real_a, real_b):
-        te = robust_pca_extents(tgt)
-        for a, b in zip(se, te):
-            if a > 1e-9 and b > 1e-9:
-                ratios.append(float(b / a))
-        ss = robust_size(src)
-        ts = robust_size(tgt)
-        if ss > 1e-9:
-            ratios.append(float(ts / ss))
-    if not ratios:
-        return 1.0
-    value = float(np.median(np.asarray(ratios, dtype=np.float64)))
-    return float(np.clip(value, lo, hi))
-
-
-def scale_np(scale: float) -> np.ndarray:
-    m = np.eye(4, dtype=np.float64)
-    m[0, 0] = m[1, 1] = m[2, 2] = float(scale)
-    return m
 
 
 def one_state_rigid_icp(src: np.ndarray, dst: np.ndarray, trim: float, coarse_samples: int, max_iter: int, initial_hint: np.ndarray | None = None) -> tuple[np.ndarray, float]:
@@ -944,12 +912,12 @@ def fit_axis_line(points: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
     return c, d
 
 
-def axis_alignment_penalty(pivot_scaled: np.ndarray, axis: np.ndarray, T: np.ndarray, real_axis_points: np.ndarray | None, diag: float) -> float:
+def axis_alignment_penalty(pivot_np: np.ndarray, axis: np.ndarray, T: np.ndarray, real_axis_points: np.ndarray | None, diag: float) -> float:
     line = fit_axis_line(real_axis_points) if real_axis_points is not None else None
     if line is None:
         return 0.0
     c, dreal = line
-    p = apply_np(np.asarray(pivot_scaled, dtype=np.float64).reshape(1, 3), T)[0]
+    p = apply_np(np.asarray(pivot_np, dtype=np.float64).reshape(1, 3), T)[0]
     d = T[:3, :3] @ np.asarray(axis, dtype=np.float64)
     d = d / max(np.linalg.norm(d), 1e-12)
     pos = np.linalg.norm(np.cross(p - c, dreal)) / max(diag, 1e-9)
@@ -1285,7 +1253,7 @@ def main() -> None:
 
     log(f"version={VERSION}")
     log("固定规则：USD lowerLimit -> GT start；upperLimit -> GT end；真机 start/end 标签允许写反")
-    log("V3：先统一缩放 USD 到真机尺寸，再逐关节/逐 moving-side 匹配；有 _1/-1 与真实 axis 时优先用它们判别正确关节")
+    log("按 USD 原尺寸逐关节、逐 moving-side 刚体匹配；有 _1/-1 与真实 axis 时优先用它们判别正确关节")
 
     # 真机 PLY 坐标就是最终 GT 坐标系。
     real_start = read_ply_xyz(real_start_path, args.real_samples, 9001)
@@ -1331,33 +1299,25 @@ def main() -> None:
     graph = build_body_graph(joints)
 
     # ------------------------------------------------------------------
-    # STEP A. 先把 USD 整体统一缩放到真机尺寸。
+    # STEP A. 用完整物体估计初始刚体位姿。
     # ------------------------------------------------------------------
     base_all = sample_world_vertices(meshes, max(args.match_samples * 2, 7000), 7000)
     if len(base_all) < 50:
         fail("USD 采样点太少")
-    if args.scale is not None:
-        global_scale = float(args.scale)
-        log(f"使用显式统一 scale={global_scale:.12g}")
-    else:
-        global_scale = estimate_global_scale(base_all, real_start, real_end, args.scale_min, args.scale_max)
-        log(f"自动统一 scale(USD->REAL)={global_scale:.12g}")
-
-    base_all_scaled = base_all * global_scale
     try:
         T_hint_start, s_hint_start = one_state_rigid_icp(
-            base_all_scaled, real_start, args.trim, min(args.coarse_samples, 900), 9
+            base_all, real_start, args.trim, min(args.coarse_samples, 900), 9
         )
     except Exception:
         T_hint_start, s_hint_start = np.eye(4), float("inf")
     try:
         T_hint_end, s_hint_end = one_state_rigid_icp(
-            base_all_scaled, real_end, args.trim, min(args.coarse_samples, 900), 9
+            base_all, real_end, args.trim, min(args.coarse_samples, 900), 9
         )
     except Exception:
         T_hint_end, s_hint_end = np.eye(4), float("inf")
     T_hint = T_hint_start if s_hint_start <= s_hint_end else T_hint_end
-    log(f"scale-first intact rigid hint: observed_start={s_hint_start:.6g}, observed_end={s_hint_end:.6g}")
+    log(f"intact rigid hint: observed_start={s_hint_start:.6g}, observed_end={s_hint_end:.6g}")
 
     target_diag = bbox_diag(np.concatenate([real_start, real_end], axis=0))
     target_static_union = None
@@ -1426,17 +1386,16 @@ def main() -> None:
 
             M_low = motion_matrix_np(joint["cli"], low, args.base_value, pivot, axis, args.angle_unit, side)
             M_up = motion_matrix_np(joint["cli"], up, args.base_value, pivot, axis, args.angle_unit, side)
-            dyn_low = apply_np(dyn_base, M_low) * global_scale
-            dyn_up = apply_np(dyn_base, M_up) * global_scale
-            sta_scaled = sta_base * global_scale
-            src_low = compose_state(dyn_base, sta_base, M_low, args.match_samples, 12001) * global_scale
-            src_up = compose_state(dyn_base, sta_base, M_up, args.match_samples, 12002) * global_scale
+            dyn_low = apply_np(dyn_base, M_low)
+            dyn_up = apply_np(dyn_base, M_up)
+            src_low = compose_state(dyn_base, sta_base, M_low, args.match_samples, 12001)
+            src_up = compose_state(dyn_base, sta_base, M_up, args.match_samples, 12002)
 
             # 有 static GT 时，先只用静态部分求世界刚体位姿；这样错误 drawer/door 很难靠 whole ICP 硬贴过去。
             if has_parts:
                 try:
                     T_static, static_fit = one_state_rigid_icp(
-                        sta_scaled, target_static_union,
+                        sta_base, target_static_union,
                         args.trim, max(900, args.coarse_samples), max(12, args.match_iter),
                         initial_hint=T_hint,
                     )
@@ -1472,8 +1431,8 @@ def main() -> None:
                         tgt_up_sta = rs_sta if swapped else re_sta
                         d1 = symmetric_rmse(dyn_low, tgt_low_dyn, T, args.trim)
                         d2 = symmetric_rmse(dyn_up, tgt_up_dyn, T, args.trim)
-                        s1 = symmetric_rmse(sta_scaled, tgt_low_sta, T, args.trim)
-                        s2 = symmetric_rmse(sta_scaled, tgt_up_sta, T, args.trim)
+                        s1 = symmetric_rmse(sta_base, tgt_low_sta, T, args.trim)
+                        s2 = symmetric_rmse(sta_base, tgt_up_sta, T, args.trim)
                         dyn_score = 0.5 * (d1 + d2) / target_diag
                         sta_score = 0.5 * (s1 + s2) / target_diag
                         motion_score = dynamic_motion_error(dyn_low, dyn_up, tgt_low_dyn, tgt_up_dyn, T, target_diag)
@@ -1481,9 +1440,9 @@ def main() -> None:
                         part_score = 0.62 * dyn_score + 0.16 * sta_score + 0.12 * motion_score + 0.10 * size_pen
 
                     real_axis_pts = real_axis_r if joint["cli"] == "r" else real_axis_p
-                    pivot_scaled = np.array([pivot.x, pivot.y, pivot.z], dtype=np.float64) * global_scale
+                    pivot_np = np.array([pivot.x, pivot.y, pivot.z], dtype=np.float64)
                     axis_np = np.array([axis.x, axis.y, axis.z], dtype=np.float64)
-                    axis_pen = axis_alignment_penalty(pivot_scaled, axis_np, T, real_axis_pts, target_diag)
+                    axis_pen = axis_alignment_penalty(pivot_np, axis_np, T, real_axis_pts, target_diag)
 
                     if has_parts:
                         # dynamic/static 是判定“到底动的是门还是抽屉”的主信号；whole 只辅助。
@@ -1544,32 +1503,22 @@ def main() -> None:
     sta: set[bpy.types.Object] = best["sta"]
 
     # ------------------------------------------------------------------
-    # STEP C. 选中 joint 后，允许用真实 static 对 scale 做小范围细化；再做高精度刚体 ICP。
+    # STEP C. 选中 joint 后进行高精度刚体 ICP。
     # ------------------------------------------------------------------
-    scale_final = global_scale
     sta_hi = sample_world_vertices(sta, max(4500, args.icp_samples // 2), 30002)
-    if has_parts and not args.no_scale_refine:
-        src_static_size = robust_size(sta_hi * scale_final)
-        dst_static_size = robust_size(target_static_union)
-        if src_static_size > 1e-12 and dst_static_size > 1e-12:
-            correction = float(np.clip(dst_static_size / src_static_size, 0.85, 1.15))
-            scale_final *= correction
-            log(f"selected-joint static scale refine: correction={correction:.9g}, final_scale={scale_final:.12g}")
-
     dyn_hi = sample_world_vertices(dyn, max(4500, args.icp_samples // 2), 30001)
     M_low = motion_matrix_np(j["cli"], low, args.base_value, pivot, axis, args.angle_unit, side)
     M_up = motion_matrix_np(j["cli"], up, args.base_value, pivot, axis, args.angle_unit, side)
-    dyn_low_hi = apply_np(dyn_hi, M_low) * scale_final
-    dyn_up_hi = apply_np(dyn_hi, M_up) * scale_final
-    sta_hi_scaled = sta_hi * scale_final
-    s_low = compose_state(dyn_hi, sta_hi, M_low, args.icp_samples, 31001) * scale_final
-    s_up = compose_state(dyn_hi, sta_hi, M_up, args.icp_samples, 31002) * scale_final
+    dyn_low_hi = apply_np(dyn_hi, M_low)
+    dyn_up_hi = apply_np(dyn_hi, M_up)
+    s_low = compose_state(dyn_hi, sta_hi, M_low, args.icp_samples, 31001)
+    s_up = compose_state(dyn_hi, sta_hi, M_up, args.icp_samples, 31002)
     tgt_low = real_end if swapped else real_start
     tgt_up = real_start if swapped else real_end
 
     if has_parts:
         T_static_final, static_rmse0 = one_state_rigid_icp(
-            sta_hi_scaled, target_static_union,
+            sta_hi, target_static_union,
             args.trim, args.icp_coarse_samples, args.icp_iter,
             initial_hint=best["T"],
         )
@@ -1581,12 +1530,12 @@ def main() -> None:
                 initial_hint=T_static_final,
             )
             static_before = 0.5 * (
-                symmetric_rmse(sta_hi_scaled, rs_sta, T_static_final, args.trim) +
-                symmetric_rmse(sta_hi_scaled, re_sta, T_static_final, args.trim)
+                symmetric_rmse(sta_hi, rs_sta, T_static_final, args.trim) +
+                symmetric_rmse(sta_hi, re_sta, T_static_final, args.trim)
             )
             static_after = 0.5 * (
-                symmetric_rmse(sta_hi_scaled, rs_sta, T_pair, args.trim) +
-                symmetric_rmse(sta_hi_scaled, re_sta, T_pair, args.trim)
+                symmetric_rmse(sta_hi, rs_sta, T_pair, args.trim) +
+                symmetric_rmse(sta_hi, re_sta, T_pair, args.trim)
             )
             if static_after <= max(static_before * 1.15, static_before + target_diag * 0.004):
                 T_final = T_pair
@@ -1613,7 +1562,6 @@ def main() -> None:
 
     log("================ SELECTED ================")
     log(f"joint[{j['index']}] {j['name']} type={j['kind']} side={side}")
-    log(f"USD scale={scale_final:.12g}")
     log(f"low={low} -> REAL {'end' if swapped else 'start'} -> GT start")
     log(f"up ={up} -> REAL {'start' if swapped else 'end'} -> GT end")
     log(f"dynamic meshes={len(dyn)}, static meshes={len(sta)}, final_fit={final_score:.9g}")
@@ -1638,11 +1586,10 @@ def main() -> None:
             p.unlink()
 
     tri = not args.no_triangulate
-    global_np = T_final @ scale_np(scale_final)
-    export_state_files(out_root, "start", meshes, dyn, M_low, global_np, args.ascii_ply, tri)
-    export_state_files(out_root, "end", meshes, dyn, M_up, global_np, args.ascii_ply, tri)
+    export_state_files(out_root, "start", meshes, dyn, M_low, T_final, args.ascii_ply, tri)
+    export_state_files(out_root, "end", meshes, dyn, M_up, T_final, args.ascii_ply, tri)
 
-    p0 = np.array([pivot.x, pivot.y, pivot.z], dtype=np.float64) * scale_final
+    p0 = np.array([pivot.x, pivot.y, pivot.z], dtype=np.float64)
     a0 = np.array([axis.x, axis.y, axis.z], dtype=np.float64)
     p_final = apply_np(p0.reshape(1, 3), T_final)[0]
     a_final = T_final[:3, :3] @ a0
@@ -1652,13 +1599,7 @@ def main() -> None:
     write_axis_ply(out_root / f"{axis_stem}.ply", p_final, a_final, diag, args.ascii_ply)
     write_axis_ply(out_root / f"{axis_stem}_oppo.ply", p_final, -a_final, diag, args.ascii_ply)
 
-    if j["cli"] == "p":
-        low_out = low * scale_final
-        up_out = up * scale_final
-    else:
-        low_out = low
-        up_out = up
-    write_trans_json(out_root / "trans.json", int(j["index"]), j["cli"], low_out, up_out, p_final, a_final)
+    write_trans_json(out_root / "trans.json", int(j["index"]), j["cli"], low, up, p_final, a_final)
 
     payload = {
         "joint_index": int(j["index"]),
@@ -1667,7 +1608,6 @@ def main() -> None:
         "moving_body": side,
         "low": low,
         "up": up,
-        "scale": float(scale_final),
         "low_real_label": "end" if swapped else "start",
         "up_real_label": "start" if swapped else "end",
         "swapped": swapped,

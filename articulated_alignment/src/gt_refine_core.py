@@ -101,7 +101,6 @@ class ModelInfo:
 
 @dataclass
 class RefineParams:
-    scale: float = 1.0
     rotation_deg: np.ndarray = field(default_factory=lambda: np.zeros(3, dtype=np.float64))
     translation: np.ndarray = field(default_factory=lambda: np.zeros(3, dtype=np.float64))
     q_start: float = 0.0
@@ -128,9 +127,8 @@ class RefineParams:
         return T
 
     @classmethod
-    def from_scale_and_rigid(
+    def from_rigid(
         cls,
-        scale: float,
         rigid: np.ndarray,
         *,
         q_start: float,
@@ -143,7 +141,6 @@ class RefineParams:
 
         T = np.asarray(rigid, dtype=np.float64).reshape(4, 4)
         return cls(
-            scale=float(scale),
             rotation_deg=Rotation.from_matrix(T[:3, :3]).as_euler("xyz", degrees=True),
             translation=T[:3, 3].astype(np.float64, copy=True),
             q_start=float(q_start),
@@ -159,7 +156,6 @@ class RefineParams:
             "joint_name": str(joint.get("joint_name", "")),
             "joint_type": str(joint["joint_type"]),
             "moving_body": str(joint["moving_body"]),
-            "scale": float(self.scale),
             "rigid_transform": self.rigid_transform().tolist(),
             "base_value": float(self.base_value),
             "q_start": float(self.q_start),
@@ -381,7 +377,7 @@ def move_dynamic(points: np.ndarray, meta: dict[str, Any], value: float, base_va
 
 def apply_global(points: np.ndarray, params: RefineParams) -> np.ndarray:
     T = params.rigid_transform()
-    return (np.asarray(points, dtype=np.float64) * float(params.scale)) @ T[:3, :3].T + T[:3, 3]
+    return apply_transform(points, T)
 
 
 def euler_xyz_matrix(rotation_deg: np.ndarray) -> np.ndarray:
@@ -447,7 +443,6 @@ def move_dynamic_final(
     angle_unit: str,
     pivot: np.ndarray,
     axis: np.ndarray,
-    scale: float,
 ) -> np.ndarray:
     jt = meta["joint_type"]
     side = meta["moving_body"]
@@ -457,7 +452,7 @@ def move_dynamic_final(
     if jt == "r":
         angle = math.radians(delta) if angle_unit == "deg" else delta
         return rotate_points(points, np.asarray(pivot, dtype=np.float64), axis, angle)
-    return np.asarray(points, dtype=np.float64) + axis[None, :] * (delta * float(scale))
+    return np.asarray(points, dtype=np.float64) + axis[None, :] * delta
 
 
 def dynamic_correction_for_state(params: RefineParams, state: str) -> tuple[np.ndarray, np.ndarray]:
@@ -483,7 +478,7 @@ def compose_state_arrays(geom: SceneGeometry, params: RefineParams, state: str) 
     if params.whole_rigid_gt:
         dyn = dyn_base
     else:
-        dyn = move_dynamic_final(dyn_base, geom.meta, q, params.base_value, params.angle_unit, pivot, axis, params.scale)
+        dyn = move_dynamic_final(dyn_base, geom.meta, q, params.base_value, params.angle_unit, pivot, axis)
     dyn = apply_transform(dyn, axis_center_T)
     pivot_after = apply_transform(pivot.reshape(1, 3), axis_center_T)[0]
     dyn_t, dyn_r = dynamic_correction_for_state(params, state)
@@ -632,7 +627,7 @@ def quick_nn_score(src: np.ndarray, dst: np.ndarray) -> float:
     return float(np.sqrt(np.mean(dd * dd)))
 
 
-def solve_fast_static_sim3(
+def solve_fast_static_rigid(
     S: Any,
     source_static_mesh: Any,
     real_meshes: dict[str, Any],
@@ -644,35 +639,25 @@ def solve_fast_static_sim3(
     re_pts = S.pcd_np(S.mesh_sample(real_meshes["end_static"], 7000))
     target_pts = np.vstack([rs_pts, re_pts])
 
-    scale_rows = S.estimate_scale_candidates(src_pts, target_pts, None)
-    base = float(np.median(scale_rows)) if scale_rows else 1.0
-    scale_candidates = []
-    for s in [base, base * 0.96, base * 1.04, 1.0]:
-        if s > 1e-8 and all(abs(math.log(s / q)) > 0.018 for q in scale_candidates):
-            scale_candidates.append(float(s))
-    log_line(log_cb, "[manual GUI] fast static scale candidates: " + ", ".join(f"{x:.8g}" for x in scale_candidates))
-
     src_axes = pca_axes(src_pts)
     dst_axes = pca_axes(target_pts)
     target_center = target_pts.mean(axis=0)
     rough = []
     src_eval = sample_vertices(src_pts, 5000, 6101)
     dst_eval = sample_vertices(target_pts, 9000, 6102)
-    for scale in scale_candidates:
-        scaled = src_eval * scale
-        sc = scaled.mean(axis=0)
-        for qi, q in enumerate(proper_axis_permutations()):
-            Rm = dst_axes @ q @ src_axes.T
-            if np.linalg.det(Rm) < 0:
-                continue
-            T = np.eye(4, dtype=np.float64)
-            T[:3, :3] = Rm
-            T[:3, 3] = target_center - Rm @ sc
-            moved = scaled @ Rm.T + T[:3, 3]
-            rough.append({"scale": scale, "T": T, "rough": quick_nn_score(moved, dst_eval), "method": f"pca{qi}"})
+    source_center = src_eval.mean(axis=0)
+    for qi, q in enumerate(proper_axis_permutations()):
+        Rm = dst_axes @ q @ src_axes.T
+        if np.linalg.det(Rm) < 0:
+            continue
         T = np.eye(4, dtype=np.float64)
-        T[:3, 3] = target_center - (src_eval * scale).mean(axis=0)
-        rough.append({"scale": scale, "T": T, "rough": quick_nn_score(src_eval * scale + T[:3, 3], dst_eval), "method": "centroid"})
+        T[:3, :3] = Rm
+        T[:3, 3] = target_center - Rm @ source_center
+        moved = apply_transform(src_eval, T)
+        rough.append({"T": T, "rough": quick_nn_score(moved, dst_eval), "method": f"pca{qi}"})
+    T = np.eye(4, dtype=np.float64)
+    T[:3, 3] = target_center - source_center
+    rough.append({"T": T, "rough": quick_nn_score(src_eval + T[:3, 3], dst_eval), "method": "centroid"})
     rough.sort(key=lambda x: x["rough"])
 
     refined = []
@@ -680,20 +665,19 @@ def solve_fast_static_sim3(
     tgt_ref = S.make_pcd(sample_vertices(target_pts, 12000, 6202))
     for row in rough[:6]:
         try:
-            scaled_pcd = S.make_pcd(np.asarray(src_ref.points) * float(row["scale"]))
-            T = S.multiscale_icp(scaled_pcd, tgt_ref, row["T"], 0.025)
-            met = S.static_pair_score(src_pts * float(row["scale"]), rs_pts, re_pts, T, 0.025, 0.15)
-            refined.append({"scale": float(row["scale"]), "T": T, "method": "fast_" + row["method"], **met})
+            T = S.multiscale_icp(src_ref, tgt_ref, row["T"], 0.025)
+            met = S.static_pair_score(src_pts, rs_pts, re_pts, T, 0.025, 0.15)
+            refined.append({"T": T, "method": "fast_" + row["method"], **met})
         except Exception as exc:
             log_line(log_cb, f"[manual GUI] fast static candidate failed: {exc}")
     if not refined:
-        raise RuntimeError("快速 static 初值失败，没有可用 Sim(3) 候选")
+        raise RuntimeError("快速 static 初值失败，没有可用的刚体变换候选")
     refined.sort(key=lambda x: x["score"])
     pool = refined[:4]
     best = dict(pool[0])
     best["candidate_pool"] = pool
     for i, row in enumerate(pool, 1):
-        log_line(log_cb, f"[manual GUI] fast static#{i}: scale={row['scale']:.9g} score={row['score']:.6g} method={row['method']}")
+        log_line(log_cb, f"[manual GUI] fast static#{i}: score={row['score']:.6g} method={row['method']}")
     return best
 
 
@@ -714,7 +698,7 @@ def solve_fast_global_and_joint_pose(
     for i, cand in enumerate(pool, 1):
         pose = S.solve_joint_base(
             meta, source_dynamic_mesh, source_static_mesh, real_meshes,
-            cand["scale"], cand["T"],
+            cand["T"],
             dynamic_samples=7000,
             whole_samples=5000,
             angle_unit=angle_unit,
@@ -732,7 +716,7 @@ def solve_fast_global_and_joint_pose(
     cand = rows[0]["static"]
     pose = S.solve_joint_base(
         meta, source_dynamic_mesh, source_static_mesh, real_meshes,
-        cand["scale"], cand["T"],
+        cand["T"],
         dynamic_samples=10000,
         whole_samples=8000,
         angle_unit=angle_unit,
@@ -744,12 +728,12 @@ def solve_fast_global_and_joint_pose(
     )
     log_line(
         log_cb,
-        f"[manual GUI] fast selected: scale={cand['scale']:.9g}, q_base={pose['base_value']:.9g}, swapped={pose['swapped']}, score={pose['score']:.6g}",
+        f"[manual GUI] fast selected: q_base={pose['base_value']:.9g}, swapped={pose['swapped']}, score={pose['score']:.6g}",
     )
     return cand, pose, rows
 
 
-def solve_fast_fixed_q_sim3(
+def solve_fast_fixed_q_rigid(
     S: Any,
     meta: dict[str, Any],
     source_dynamic_mesh: Any,
@@ -786,14 +770,11 @@ def solve_fast_fixed_q_sim3(
     refined = []
     for i, cand in enumerate(pool, 1):
         try:
-            scale = float(cand["scale"])
-            scaled_ref = S.make_pcd(np.asarray(src_ref.points) * scale)
-            T = S.multiscale_icp(scaled_ref, tgt_ref, cand["T"], 0.025)
-            moved = (src_eval * scale) @ T[:3, :3].T + T[:3, 3]
+            T = S.multiscale_icp(src_ref, tgt_ref, cand["T"], 0.025)
+            moved = apply_transform(src_eval, T)
             rmse = quick_nn_score(moved, dst_eval)
-            static_met = S.static_pair_score(sta_src * scale, rs_sta, re_sta, T, 0.025, 0.15)
+            static_met = S.static_pair_score(sta_src, rs_sta, re_sta, T, 0.025, 0.15)
             row = {
-                "scale": scale,
                 "T": T,
                 "method": "fast_static_dynamic_fixed_q_" + str(cand.get("method", i)),
                 "score": float(rmse + 0.20 * float(static_met.get("score", rmse))),
@@ -848,8 +829,8 @@ def run_v7_auto_initial_guess(
         base_fixed = 0.0
         if fast:
             log_line(log_cb, "[manual GUI] 使用快速自动初值：static + fixed-q dynamic 共同 ICP；q 只使用输入框数值，不自动搜索。")
-            static_best = solve_fast_static_sim3(S, source_static, real_meshes, log_cb=log_cb)
-            static_selected = solve_fast_fixed_q_sim3(
+            static_best = solve_fast_static_rigid(S, source_static, real_meshes, log_cb=log_cb)
+            static_selected = solve_fast_fixed_q_rigid(
                 S, meta, source_dynamic, source_static, real_meshes, static_best,
                 q_start=q_start_fixed,
                 q_end=q_end_fixed,
@@ -868,14 +849,13 @@ def run_v7_auto_initial_guess(
             }
             rows = []
         else:
-            static_best = S.solve_static_sim3(
+            static_best = S.solve_static_rigid(
                 source_static,
                 real_meshes["start_static"],
                 real_meshes["end_static"],
                 static_samples=100000,
                 voxel=0.015,
                 trim_ratio=0.10,
-                explicit_scale=None,
             )
             static_selected, pose_best, rows = S.solve_global_and_joint_pose(
                 meta,
@@ -898,8 +878,7 @@ def run_v7_auto_initial_guess(
                 probe_dir.parent.rmdir()
             except OSError:
                 pass
-    params = RefineParams.from_scale_and_rigid(
-        float(static_selected["scale"]),
+    params = RefineParams.from_rigid(
         np.asarray(static_selected["T"], dtype=np.float64),
         q_start=float(meta["low"]) if q_start is None else float(q_start),
         q_end=float(meta["up"]) if q_end is None else float(q_end),
@@ -975,14 +954,12 @@ def refine_all_params(
     }
     diag = bbox_diag(np.vstack([real_cache["start_static"], real_cache["end_static"]]))
     x0 = np.r_[
-        math.log(max(base.scale, 1e-12)),
         base.rotation_deg,
         base.translation,
         [base.q_start, base.q_end],
     ]
     trans_pad = max(diag * 0.18, 0.03)
     bounds = [
-        (math.log(base.scale * 0.80), math.log(base.scale * 1.20)),
         (base.rotation_deg[0] - 18.0, base.rotation_deg[0] + 18.0),
         (base.rotation_deg[1] - 18.0, base.rotation_deg[1] + 18.0),
         (base.rotation_deg[2] - 18.0, base.rotation_deg[2] + 18.0),
@@ -995,11 +972,10 @@ def refine_all_params(
 
     def decode(x: np.ndarray) -> RefineParams:
         p = copy.deepcopy(base)
-        p.scale = float(math.exp(x[0]))
-        p.rotation_deg = np.asarray(x[1:4], dtype=np.float64)
-        p.translation = np.asarray(x[4:7], dtype=np.float64)
-        p.q_start = float(x[7])
-        p.q_end = float(x[8])
+        p.rotation_deg = np.asarray(x[:3], dtype=np.float64)
+        p.translation = np.asarray(x[3:6], dtype=np.float64)
+        p.q_start = float(x[6])
+        p.q_end = float(x[7])
         return p
 
     def objective(x: np.ndarray) -> float:

@@ -12,13 +12,13 @@ ArtGS mesh semantics are fixed and explicit:
 
 Core V7 idea:
 1) The selected joint is fixed by the user. Predicted ArtGS axis is never used.
-2) Static geometry proposes global Sim(3) candidates using the successful refine logic:
+2) Static geometry proposes rigid transforms using
    FPFH/RANSAC/FGR + multi-scale point-to-plane ICP.
 3) Because cabinet static geometry can be 180-degree ambiguous, V7 keeps several
    near-best static hypotheses and explicitly adds 180-degree symmetry hypotheses.
    BOTH real dynamic states plus the exact selected USD joint kinematics then choose
    the final global orientation and q_base jointly.
-4) There is one global scale+R+t and one q_base only. No per-state rigid correction.
+4) Both states share a rigid transform and one q_base. No per-state rigid correction.
 5) GT start/end are generated directly from USD lowerLimit/upperLimit. Validation warns
    by default, but the best candidate is still saved.
 """
@@ -135,40 +135,6 @@ def bbox_diag_points(points: np.ndarray) -> float:
     lo = np.quantile(p, 0.01, axis=0)
     hi = np.quantile(p, 0.99, axis=0)
     return max(float(np.linalg.norm(hi - lo)), 1e-9)
-
-
-def robust_extent(points: np.ndarray) -> np.ndarray:
-    p = np.asarray(points, dtype=np.float64)
-    c = np.median(p, axis=0)
-    x = p - c
-    cov = x.T @ x / max(1, len(x) - 1)
-    vals, V = np.linalg.eigh(cov)
-    V = V[:, np.argsort(vals)[::-1]]
-    q = x @ V
-    e = np.quantile(q, 0.98, axis=0) - np.quantile(q, 0.02, axis=0)
-    return np.maximum(np.sort(e), 1e-9)
-
-
-def pair_distance_scale(src: np.ndarray, dst: np.ndarray, seed=7001) -> float:
-    rng = np.random.default_rng(seed)
-    def qdist(x):
-        n = len(x)
-        if n < 20:
-            return None
-        m = min(50000, max(5000, n * 8))
-        i = rng.integers(0, n, size=m)
-        j = rng.integers(0, n, size=m)
-        d = np.linalg.norm(x[i] - x[j], axis=1)
-        d = d[np.isfinite(d) & (d > 1e-9)]
-        if len(d) < 100:
-            return None
-        return np.quantile(d, [0.35, 0.50, 0.70])
-    a = qdist(src)
-    b = qdist(dst)
-    if a is None or b is None:
-        return float("nan")
-    ratios = b / np.maximum(a, 1e-12)
-    return float(np.median(ratios))
 
 
 # -----------------------------------------------------------------------------
@@ -305,39 +271,12 @@ def register_pcds(source, target, *, voxel, trim_ratio, include_identity=True):
 
 
 # -----------------------------------------------------------------------------
-# Uniform-scale + static-only global registration
+# Rigid registration of the static part
 # -----------------------------------------------------------------------------
 
-def estimate_scale_candidates(src_pts, target_pts, explicit_scale=None):
-    if explicit_scale is not None:
-        if explicit_scale <= 0:
-            raise ValueError("--scale 必须 > 0")
-        return [float(explicit_scale)]
-    ratios = []
-    try:
-        es = robust_extent(src_pts)
-        et = robust_extent(target_pts)
-        ratios.extend((et / es).tolist())
-        ratios.append(float(np.exp(np.mean(np.log(et / es)))))
-    except Exception:
-        pass
-    ratios.append(bbox_diag_points(target_pts) / bbox_diag_points(src_pts))
-    p = pair_distance_scale(src_pts, target_pts)
-    if np.isfinite(p) and p > 0:
-        ratios.append(p)
-    ratios = [float(x) for x in ratios if np.isfinite(x) and x > 1e-8]
-    base = float(np.median(ratios)) if ratios else 1.0
-    vals = [base * f for f in (0.88, 0.94, 1.0, 1.06, 1.12)] + [1.0]
-    out = []
-    for v in sorted(vals):
-        if not out or abs(math.log(v / out[-1])) > 0.018:
-            out.append(float(v))
-    return out
-
-
-def static_pair_score(src_scaled_pts, rs_pts, re_pts, T, voxel, trim_ratio):
-    src = make_pcd(src_scaled_pts)
-    moved = apply_tf(src_scaled_pts, T)
+def static_pair_score(src_pts, rs_pts, re_pts, T, voxel, trim_ratio):
+    src = make_pcd(src_pts)
+    moved = apply_tf(src_pts, T)
     target_union = np.concatenate([rs_pts, re_pts], axis=0)
     cd = robust_cd(moved, target_union, trim_ratio)
     # Use both static observations separately; source->real fitness is useful because
@@ -390,7 +329,7 @@ def diverse_static_pool(rows, max_count=12):
     for row in rows:
         duplicate = False
         for q in out:
-            if abs(math.log(row["scale"] / q["scale"])) < 0.01 and rotation_distance_deg(row["T"], q["T"]) < 8.0:
+            if rotation_distance_deg(row["T"], q["T"]) < 8.0:
                 duplicate = True
                 break
         if duplicate:
@@ -401,8 +340,8 @@ def diverse_static_pool(rows, max_count=12):
     return out
 
 
-def solve_static_sim3(source_static_mesh, real_start_static_mesh, real_end_static_mesh,
-                      *, static_samples, voxel, trim_ratio, explicit_scale=None):
+def solve_static_rigid(source_static_mesh, real_start_static_mesh, real_end_static_mesh,
+                       *, static_samples, voxel, trim_ratio):
     src_pcd_a = mesh_sample(source_static_mesh, max(static_samples // 2, 30000))
     src_pcd_b = mesh_sample(source_static_mesh, max(static_samples // 2, 30000))
     rs_pcd = mesh_sample(real_start_static_mesh, max(static_samples // 2, 30000))
@@ -413,62 +352,42 @@ def solve_static_sim3(source_static_mesh, real_start_static_mesh, real_end_stati
     re_pts = pcd_np(re_pcd)
     target_pts = np.concatenate([rs_pts, re_pts], axis=0)
 
-    scales = estimate_scale_candidates(src_pts, target_pts, explicit_scale)
-    log("static scale 候选：" + ", ".join(f"{x:.9g}" for x in scales))
+    src_joint = make_pcd(np.concatenate([src_pts, src_pts_b], axis=0))
+    tgt_joint = make_pcd(target_pts)
+
+    def refine(initial, method):
+        T = multiscale_icp(src_joint, tgt_joint, initial, voxel)
+        metrics = static_pair_score(src_pts, rs_pts, re_pts, T, voxel, trim_ratio)
+        return {"T": T, "method": method, **metrics}
+
     candidates = []
-    for si, scale in enumerate(scales, 1):
-        scaled_pts = src_pts * scale
-        scaled = make_pcd(scaled_pts)
-        initials = []
-        for label, target in (("real_start_static", rs_pcd), ("real_end_static", re_pcd)):
+    for label, target in (("real_start_static", rs_pcd), ("real_end_static", re_pcd)):
+        try:
+            _, registrations = register_pcds(
+                src_pcd_a, target, voxel=voxel, trim_ratio=trim_ratio, include_identity=False
+            )
+        except Exception as exc:
+            log(f"{label} global registration failed: {exc}")
+            continue
+        for row in registrations:
             try:
-                _best, all_regs = register_pcds(
-                    scaled, target, voxel=voxel, trim_ratio=trim_ratio, include_identity=False
-                )
-                # Keep all successful global methods, not only the static winner.
-                for r in all_regs:
-                    initials.append((label + "/" + r["method"], r["T"]))
+                candidates.append(refine(row["T"], label + "/" + row["method"]))
             except Exception as exc:
-                log(f"scale={scale:.8g} {label} global registration failed: {exc}")
-        for method, T0 in initials:
-            try:
-                src_joint = make_pcd(np.concatenate([scaled_pts, src_pts_b * scale], axis=0))
-                tgt_joint = make_pcd(target_pts)
-                T = multiscale_icp(src_joint, tgt_joint, T0, voxel)
-                met = static_pair_score(scaled_pts, rs_pts, re_pts, T, voxel, trim_ratio)
-                candidates.append({"scale": scale, "T": T, "method": method, **met})
-            except Exception as exc:
-                log(f"scale={scale:.8g} joint refine failed: {exc}")
-        rows = [x for x in candidates if abs(x["scale"] - scale) < 1e-12]
-        if rows:
-            b = min(rows, key=lambda x: x["score"])
-            log(f"  scale[{si}/{len(scales)}]={scale:.9g} score={b['score']:.7g} fitness={b['fitness']:.5f} rmse={b['rmse']:.7g} method={b['method']}")
-
+                log(f"{label} joint refine failed: {exc}")
     if not candidates:
-        raise RuntimeError("static 全局配准失败：没有任何 scale/FPFH/RANSAC/FGR 候选成功")
-    candidates.sort(key=lambda x: x["score"])
-    best = candidates[0]
+        raise RuntimeError("静态部件全局刚体配准失败")
 
-    # Refine scale around several orientation-diverse static candidates, not just one.
-    seed_rows = diverse_static_pool(candidates, max_count=6)
+    # Recenter the best orientations before joint ICP on both static observations.
     target_center = np.mean(target_pts, axis=0)
+    source_center = np.mean(src_pts, axis=0)
     local = []
-    for seed_i, seed in enumerate(seed_rows):
-        R = seed["T"][:3, :3].copy()
-        for f in (0.97, 0.985, 1.0, 1.015, 1.03):
-            scale = seed["scale"] * f
-            pts = src_pts * scale
-            T0 = np.eye(4, dtype=np.float64)
-            T0[:3, :3] = R
-            T0[:3, 3] = target_center - R @ np.mean(pts, axis=0)
-            try:
-                src_joint = make_pcd(np.concatenate([pts, src_pts_b * scale], axis=0))
-                tgt_joint = make_pcd(target_pts)
-                T = multiscale_icp(src_joint, tgt_joint, T0, voxel)
-                met = static_pair_score(pts, rs_pts, re_pts, T, voxel, trim_ratio)
-                local.append({"scale": scale, "T": T, "method": f"local_scale_seed{seed_i}", **met})
-            except Exception:
-                pass
+    for seed_i, seed in enumerate(diverse_static_pool(candidates, max_count=6)):
+        T0 = seed["T"].copy()
+        T0[:3, 3] = target_center - T0[:3, :3] @ source_center
+        try:
+            local.append(refine(T0, f"recenter_seed{seed_i}"))
+        except Exception as exc:
+            log(f"Recentered candidate failed: {exc}")
 
     # Explicit 180-degree alternatives. Static can be symmetric; dynamic will decide later.
     base_rows = diverse_static_pool(candidates + local, max_count=8)
@@ -480,18 +399,12 @@ def solve_static_sim3(source_static_mesh, real_start_static_mesh, real_end_stati
     ]
     symmetry_rows = []
     for seed_i, seed in enumerate(base_rows):
-        scale = float(seed["scale"])
-        pts = src_pts * scale
-        src_joint = make_pcd(np.concatenate([pts, src_pts_b * scale], axis=0))
-        tgt_joint = make_pcd(target_pts)
         for axis_i, ax in enumerate(axes):
             T0 = post_rotate_T_about_center(seed["T"], rotation_pi(ax), target_center)
             try:
-                T = multiscale_icp(src_joint, tgt_joint, T0, voxel)
-                met = static_pair_score(pts, rs_pts, re_pts, T, voxel, trim_ratio)
-                symmetry_rows.append({"scale": scale, "T": T, "method": f"sym180_seed{seed_i}_axis{axis_i}", **met})
-            except Exception:
-                pass
+                symmetry_rows.append(refine(T0, f"sym180_seed{seed_i}_axis{axis_i}"))
+            except Exception as exc:
+                log(f"Symmetry candidate failed: {exc}")
 
     all_rows = candidates + local + symmetry_rows
     all_rows.sort(key=lambda x: x["score"])
@@ -507,7 +420,7 @@ def solve_static_sim3(source_static_mesh, real_start_static_mesh, real_end_stati
     best["candidate_pool"] = pool
     log("================ V7 STATIC GLOBAL ALIGNMENT CANDIDATES ================")
     for i, row in enumerate(pool, 1):
-        log(f"static#{i}: scale={row['scale']:.12g} score={row['score']:.8g} fitness={row['fitness']:.6f} rmse={row['rmse']:.8g} method={row['method']}")
+        log(f"static#{i}: score={row['score']:.8g} fitness={row['fitness']:.6f} rmse={row['rmse']:.8g} method={row['method']}")
     log("static 只产生候选；最终方向会由 selected joint 的两个 dynamic 状态一起决定。")
     return best
 
@@ -567,7 +480,7 @@ def aligned_geometry_metrics(real_pts, sim_pts, model_diag, threshold):
     }
 
 
-def solve_joint_base(meta, source_dynamic_mesh, source_static_mesh, real_meshes, global_scale, global_T,
+def solve_joint_base(meta, source_dynamic_mesh, source_static_mesh, real_meshes, global_T,
                      *, dynamic_samples, whole_samples, angle_unit, fixed_base=None,
                      base_search_extension=0.50, grid_steps=81, do_refine=True, quiet=False):
     # q_base is one-dimensional, so 12k surface samples are enough for the search;
@@ -576,7 +489,7 @@ def solve_joint_base(meta, source_dynamic_mesh, source_static_mesh, real_meshes,
     fit_whole = min(int(whole_samples), 12000)
     dyn_src = pcd_np(mesh_sample(source_dynamic_mesh, fit_dyn))
     sta_src = pcd_np(mesh_sample(source_static_mesh, max(fit_whole, 12000)))
-    sta_global = apply_tf(sta_src * global_scale, global_T)
+    sta_global = apply_tf(sta_src, global_T)
 
     real_dyn = {
         "start": pcd_np(mesh_sample(real_meshes["start_dynamic"], fit_dyn)),
@@ -601,7 +514,7 @@ def solve_joint_base(meta, source_dynamic_mesh, source_static_mesh, real_meshes,
             dyn_src, jt=jt, value=value, base_value=base,
             pivot=pivot, axis=axis, angle_unit=angle_unit, moving_body=side,
         )
-        d = apply_tf(d * global_scale, global_T)
+        d = apply_tf(d, global_T)
         # whole comparison only needs a surface point union; static is invariant.
         if len(sta_global) > fit_whole:
             rng = np.random.default_rng(9100)
@@ -697,7 +610,7 @@ def solve_global_and_joint_pose(meta, source_dynamic_mesh, source_static_mesh, r
         try:
             pose = solve_joint_base(
                 meta, source_dynamic_mesh, source_static_mesh, real_meshes,
-                cand["scale"], cand["T"],
+                cand["T"],
                 dynamic_samples=min(int(dynamic_samples), 7000),
                 whole_samples=min(int(whole_samples), 6000),
                 angle_unit=angle_unit, fixed_base=fixed_base,
@@ -717,14 +630,14 @@ def solve_global_and_joint_pose(meta, source_dynamic_mesh, source_static_mesh, r
     cand = rows[0]["static"]
     pose = solve_joint_base(
         meta, source_dynamic_mesh, source_static_mesh, real_meshes,
-        cand["scale"], cand["T"],
+        cand["T"],
         dynamic_samples=dynamic_samples, whole_samples=whole_samples,
         angle_unit=angle_unit, fixed_base=fixed_base,
         base_search_extension=base_search_extension,
         grid_steps=81, do_refine=True, quiet=False,
     )
     log("================ V7 SELECTED GLOBAL + JOINT ================")
-    log(f"scale={cand['scale']:.12g}, method={cand['method']}, staticScore={cand['score']:.7g}, q_base={pose['base_value']:.12g}, swapped={pose['swapped']}, dynamicScore={pose['score']:.7g}")
+    log(f"method={cand['method']}, staticScore={cand['score']:.7g}, q_base={pose['base_value']:.12g}, swapped={pose['swapped']}, dynamicScore={pose['score']:.7g}")
     return cand, pose, rows
 
 

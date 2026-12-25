@@ -2,13 +2,8 @@
 # -*- coding: utf-8 -*-
 """Blender finalizer for GT Pair V7.
 
-The final start/end geometry is generated from the selected USD joint and one
-shared global scale+R+t.  Manual axis correction and one shared dynamic correction
-can be baked after the global transform, so GUI preview and saved GT stay matched.
-
-The original V7 config used USD lowerLimit / upperLimit relative to q_base.  The
-manual-refine GUI extends that config with explicit q_start / q_end while keeping the
-old fields valid.
+Both states use the same rigid transform and preserve the original USD dimensions.
+The joint motion and manual corrections match the GUI preview.
 """
 from __future__ import annotations
 
@@ -442,12 +437,17 @@ def main():
     cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
     joint_index = int(cfg["joint_index"])
     moving_side = str(cfg["moving_body"])
-    scale = float(cfg["scale"])
+    if float(cfg.get("scale", 1.0)) != 1.0:
+        C.fail("Only rigid alignment is supported. Recompute the pose at the original USD dimensions.")
     T = np.asarray(cfg["rigid_transform"], dtype=np.float64).reshape(4, 4)
     base_value = float(cfg["base_value"])
     swapped = bool(cfg.get("swapped", False))
-    if scale <= 0 or not np.all(np.isfinite(T)) or not math.isfinite(base_value):
-        C.fail("V7 config 中 scale/T/base_value 无效")
+    R = T[:3, :3]
+    if (not np.all(np.isfinite(T)) or not math.isfinite(base_value)
+            or not np.allclose(T[3], [0, 0, 0, 1], atol=1e-8, rtol=0)
+            or not np.allclose(R.T @ R, np.eye(3), atol=1e-6, rtol=0)
+            or np.linalg.det(R) <= 0):
+        C.fail("Expected a rigid transform and a finite joint base value.")
     axis_translation = cfg_vec(cfg, "axis_translation")
     axis_rotation_deg = cfg_vec(cfg, "axis_rotation_deg")
     axis_flipped = bool(cfg.get("axis_flipped", False))
@@ -510,9 +510,7 @@ def main():
     if not (math.isfinite(q_start) and math.isfinite(q_end)):
         C.fail("V7 manual config 中 q_start/q_end 无效")
 
-    global_np = T @ C.scale_np(scale)
-
-    p0 = np.asarray([pivot.x, pivot.y, pivot.z], dtype=np.float64) * scale
+    p0 = np.asarray([pivot.x, pivot.y, pivot.z], dtype=np.float64)
     p_final = C.apply_np(p0.reshape(1, 3), T)[0] + axis_translation
     a0 = np.asarray([axis.x, axis.y, axis.z], dtype=np.float64)
     a_final = T[:3, :3] @ a0
@@ -521,7 +519,7 @@ def main():
     if axis_flipped:
         a_final = -a_final
     axis_center_np = axis_centered_transform_np(p_final, a_final, axis_center_rotation_deg)
-    global_export_np = axis_center_np @ global_np
+    global_export_np = axis_center_np @ T
     global_export_inv = np.linalg.inv(global_export_np)
     p_axis_out = C.apply_np(p_final.reshape(1, 3), axis_center_np)[0]
     a_axis_out = axis_center_np[:3, :3] @ a_final
@@ -531,14 +529,8 @@ def main():
         if bool(cfg.get("whole_rigid_gt", False)):
             joint_final = np.eye(4, dtype=np.float64)
         else:
-            if j["cli"] == "p":
-                q_motion = float(q_value) * scale
-                base_motion = float(base_value) * scale
-            else:
-                q_motion = float(q_value)
-                base_motion = float(base_value)
             joint_final = C.motion_matrix_np(
-                j["cli"], q_motion, base_motion,
+                j["cli"], q_value, base_value,
                 Vector(tuple(float(x) for x in p_final)),
                 Vector(tuple(float(x) for x in a_final)),
                 a.angle_unit, moving_side,
@@ -550,7 +542,7 @@ def main():
             dyn_t = dynamic_translation_end
             dyn_r = dynamic_rotation_deg_end
         final_delta = translate_np(dyn_t) @ rotate_about_np(p_axis_out, dyn_r) @ axis_center_np @ joint_final
-        return global_export_inv @ final_delta @ global_np
+        return global_export_inv @ final_delta @ T
 
     M_start = dynamic_motion_for_state(q_start, "start")
     M_end = dynamic_motion_for_state(q_end, "end")
@@ -582,15 +574,12 @@ def main():
         out_root, "end", meshes, dyn, M_end, global_export_np, a.ascii_ply, tri,
         texture_index, material_textures, material_profiles,
     )
-    # Axis follows the shared global scale/R/t plus the manual axis correction.
+    # The axis follows the same rigid transform and manual corrections.
     diag = C.bbox_diag(C.read_ply_xyz(out_root / "start" / "start_rotate.ply", 24000, 41001))
     C.write_axis_ply(out_root / "axis_rotate.ply", p_axis_out, a_axis_out, diag, a.ascii_ply)
     C.write_axis_ply(out_root / "axis_rotate_oppo.ply", p_axis_out, -a_axis_out, diag, a.ascii_ply)
 
-    # For prismatic, scale length-valued limits into the final real metric space.
-    q_start_out = q_start * scale if j["cli"] == "p" else q_start
-    q_end_out = q_end * scale if j["cli"] == "p" else q_end
-    C.write_trans_json(out_root / "trans.json", joint_index, j["cli"], q_start_out, q_end_out, p_axis_out, a_axis_out)
+    C.write_trans_json(out_root / "trans.json", joint_index, j["cli"], q_start, q_end, p_axis_out, a_axis_out)
 
     result = {
         "version": VERSION,
@@ -603,7 +592,6 @@ def main():
         "q_start": q_start,
         "q_end": q_end,
         "base_value": base_value,
-        "scale": scale,
         "low_real_label": "end" if swapped else "start",
         "up_real_label": "start" if swapped else "end",
         "swapped": swapped,
