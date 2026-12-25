@@ -1,21 +1,21 @@
 # Articulated Alignment
 
-[ArtModeling](../) · [Input layout](#required-input-data) · [Installation](#installation) · [Launch](#launch-the-gui) · [Outputs](#generated-outputs) · [Advanced options](#optional-utilities)
+[ArtModeling](https://github.com/artmodeling-iclr/artmodeling-iclr) · [Input layout](#required-input-data) · [Installation](#installation) · [Launch](#launch-the-gui) · [Outputs](#generated-outputs) · [Advanced options](#optional-utilities)
 
 Use Articulated Alignment to register a USD asset to the start and end states of a real object. The GUI saves the aligned reference and renders both states from calibrated camera poses.
 
 ## First run
 
-**[Example files and reference renders](data/cabinet20/) · [Download the example ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip)**
+**[Download code and example data (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/articulated-alignment.zip) · [Example files and reference renders](data/cabinet20/)**
 
-1. Follow [Installation](#installation) to install Blender and the Python dependencies.
-2. Use the example provided in `data/`. If your checkout predates this example, extract the ZIP into `articulated_alignment/data/` once.
+1. Extract the ZIP and open the `articulated_alignment/` folder. The example is already in `data/`.
+2. Follow [Installation](#installation) to install Blender and the Python dependencies.
 3. Run `python run.py --check-data` in this directory. Confirm that validation reports `OK` for the example, then run `python run.py`.
 4. Select the example and the main USD file in its `usd/` folder. Click **Generate / Refresh Joint Preview**. When the joint list is ready, select the revolute joint for the left door with moving body `body1`.
 5. Set the Start and End angles to −90° and −30° respectively. Choose **Fast V7 Auto Align As Initial Guess** and inspect both states. Adjust the alignment as needed.
 6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the corresponding image in the example’s `reference/` folder.
 
-For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](../solveradapt/) are for physics editing and contain USD assets only.
+For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](https://github.com/artmodeling-iclr/artmodeling-iclr/tree/main/solveradapt) are for physics editing and contain USD assets only.
 
 ## Features
 
@@ -128,11 +128,9 @@ The Start poses must correspond to the Start state, and the End poses to the End
 
 ## Installation
 
-Install Blender with USD import support. In your Python environment, run:
+Install Blender with USD import support. In a terminal, open the `articulated_alignment/` folder from the ZIP or a repository checkout. Install the Python dependencies in your environment.
 
 ```bash
-git clone https://github.com/artmodeling-iclr/artmodeling-iclr.git
-cd artmodeling-iclr/articulated_alignment
 python -m pip install -r requirements.txt
 ```
 
@@ -140,7 +138,7 @@ Create a local `config.json` by copying `config.example.json` and set the Blende
 
 ## Launch the GUI
 
-Prepare the USD bundle, six real PLY meshes, and two camera calibration files as described under [Required input data](#required-input-data). From the `articulated_alignment/` directory, validate the inputs and then launch the GUI:
+Use the included example or prepare your own files as described under [Required input data](#required-input-data). From `articulated_alignment/`, validate the inputs and launch the GUI after the check reports `OK`.
 
 ```bash
 python run.py --check-data

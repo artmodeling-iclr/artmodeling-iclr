@@ -48,7 +48,7 @@ Keep the object, camera poses, image resolution, joint states and evaluation ref
 
 The example includes a textured USD model, meshes reconstructed from real captures and camera calibration. Align the model to both states and render color and depth images from the original viewpoints. The first view of each state is shown below.
 
-**[Full source code](articulated_alignment/) · [Example dataset (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Tutorial (README.md)](articulated_alignment/README.md)**
+**[Download code and example data (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/articulated-alignment.zip) · [Tutorial (README.md)](articulated_alignment/README.md)**
 
 | Start · −90° | End · −30° |
 | :---: | :---: |
@@ -57,7 +57,7 @@ The example includes a textured USD model, meshes reconstructed from real captur
 <details>
 <summary><strong>Run the example and render both states</strong></summary>
 
-**1. Install the tool.** Use Blender with USD support. Run these commands from the repository root.
+**1. Install the tool.** Install Blender with USD support and extract the ZIP. From the folder containing `articulated_alignment/`, run the following commands.
 
 ```bash
 cd articulated_alignment
@@ -66,7 +66,7 @@ python -m pip install -r requirements.txt
 
 If Blender is outside your PATH, copy [config.example.json](articulated_alignment/config.example.json) to `articulated_alignment/config.json` and set the executable path there.
 
-**2. Check the inputs.** The repository includes the example in `articulated_alignment/data/`. If you downloaded the ZIP separately, extract it into that directory and preserve the [input layout](articulated_alignment/README.md#required-input-data). Run the data check from `articulated_alignment/` and launch the GUI once it reports `OK`.
+**2. Check the inputs.** The example is already in `data/` with the required [input layout](articulated_alignment/README.md#required-input-data). Run the data check from `articulated_alignment/` and launch the GUI once it reports `OK`.
 
 ```bash
 python run.py --check-data
