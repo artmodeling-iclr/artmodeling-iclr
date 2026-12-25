@@ -6,6 +6,7 @@
 
 <p align="center">
   <strong><a href="https://artmodeling-iclr.github.io/artmodeling-iclr/">Project Page</a></strong> ·
+  <a href="https://huggingface.co/datasets/X-Humanoid/ArtModeling">Hugging Face</a> ·
   <a href="https://artmodeling-iclr.github.io/artmodeling-iclr/#digital-assets">Online object gallery</a> ·
   <a href="#benchmark">Benchmark</a> ·
   <a href="https://artmodeling-iclr.github.io/artmodeling-iclr/#asset-comparison">Asset comparison</a> ·
