@@ -2,16 +2,15 @@
 # -*- coding: utf-8 -*-
 """GT Pair V7 / Stage 2.
 
-V7 only solves alignment for the *manually selected* joint.  It does not predict or
-choose a joint, and it never uses ArtGS predicted axis files.
+V7 aligns the joint selected by the user.
 
-ArtGS mesh semantics are fixed and explicit:
+The PLY filename suffix identifies each mesh.
     *_0.ply   = static
     *_1.ply   = dynamic
     *_-1.ply  = whole
 
 Core V7 idea:
-1) The selected joint is fixed by the user. Predicted ArtGS axis is never used.
+1) The joint axis comes from the selected USD joint.
 2) Static geometry proposes rigid transforms using
    FPFH/RANSAC/FGR + multi-scale point-to-plane ICP.
 3) Because cabinet static geometry can be 180-degree ambiguous, V7 keeps several
@@ -646,7 +645,6 @@ def solve_global_and_joint_pose(meta, source_dynamic_mesh, source_static_mesh, r
 # -----------------------------------------------------------------------------
 
 def load_real_meshes(mesh_dir: Path):
-    # This is the corrected ArtGS semantic mapping confirmed by the user's refine code.
     paths = {
         "start_static": mesh_dir / "start_0.ply",
         "start_dynamic": mesh_dir / "start_1.ply",
@@ -657,7 +655,7 @@ def load_real_meshes(mesh_dir: Path):
     }
     missing = [str(p) for p in paths.values() if not p.is_file()]
     if missing:
-        raise FileNotFoundError("V7 需要完整 ArtGS 六个 PLY（0=static,1=dynamic,-1=whole）：\n" + "\n".join(missing))
+        raise FileNotFoundError("V7 需要六个 PLY 文件（0=static, 1=dynamic, -1=whole）。缺少以下文件：\n" + "\n".join(missing))
     return {k: load_mesh(p) for k, p in paths.items()}
 
 

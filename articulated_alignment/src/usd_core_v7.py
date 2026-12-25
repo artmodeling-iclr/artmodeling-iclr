@@ -6,7 +6,7 @@ Blender 内部核心（V7）：
 - 用 USD Physics body/joint 语义建立刚体图；每次只测试一个可动 joint。
 - USD lowerLimit -> canonical GT start；upperLimit -> canonical GT end。
 - 真机 start/end 文件名只当 observed label，自动判断是否写反。
-- ArtGS 语义由 V7 上层固定为：*_0=static、*_1=dynamic、*_-1=whole。
+- 输入网格按文件名后缀区分，*_0=static、*_1=dynamic、*_-1=whole。
 - 上层只用 static 求全局位姿；selected joint 的 low/up 直接按 USD 运动学导出。
 - 最终所有 OBJ/PLY 都从“世界坐标烘焙副本”导出，避免父子层级/局部矩阵导致模型散开。
 - GT 目录严格保持旧格式：

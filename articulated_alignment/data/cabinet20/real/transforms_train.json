@@ -6003,5 +6003,5 @@
       ]
     }
   ],
-  "coordinate_frame": "ArtGS geometry in USD units, X forward and Z up."
+  "coordinate_frame": "Reconstructed geometry in USD units, X forward and Z up."
 }

@@ -19,7 +19,7 @@ ArtModeling pairs **497 physical objects across 43 categories** with their digit
 
 ## Dataset overview
 
-The figure pairs real RGB-D observations with an articulated USD model. It illustrates two joint states, the geometry of each part and the motion captured during an interaction.
+We pair real RGB-D observations with an articulated USD model to show two joint states, the geometry of each part and the motion recorded during an interaction.
 
 ![Real observations and their simulated counterparts, including RGB-D views, joint states, part geometry and motion](docs/figures/overview.png)
 
@@ -46,7 +46,7 @@ Keep the object, camera poses, image resolution, joint states and evaluation ref
 
 #### Articulated Alignment
 
-We provide an example with a textured USD model, measured meshes and camera calibration. Align the model to both states and render color and depth images from the original viewpoints. The first view of each state is shown below.
+The example includes a textured USD model, meshes reconstructed from real captures and camera calibration. Align the model to both states and render color and depth images from the original viewpoints. The first view of each state is shown below.
 
 **[Browse the example files](articulated_alignment/data/cabinet20/) · [Download the example ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Full alignment guide](articulated_alignment/)**
 
@@ -87,19 +87,19 @@ python run.py
 
 #### Part pose estimation
 
-The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples use the same three objects as Figure 4 of the paper. Within each pair, the real capture and rendering share the same viewpoint and joint state.
+The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples show three objects.
 
 **[Browse the paired examples](paired-part-pose-comparison/) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Data formats](paired-part-pose-comparison/README.md#data-formats)**
 
 ![Three paired real and rendered RGB-D views with 3D part boxes predicted by GAPartNet and CAP-Net](docs/figures/part-pose.png)
 
-*Figure 4. Predicted 3D part boxes on real captures (left) and renderings (right).*
+*Predicted 3D part boxes on real captures (left) and renderings (right).*
 
 ### 3. Physical consistency
 
-**Video-based calibration and evaluation (Section 4.4).** We use [VideoArtGS](https://github.com/YuLiu-LY/VideoArtGS) to extract joint trajectories from two repetitions of an interaction. We fit friction, stiffness and damping on the first repetition. We then apply the same independently determined force or torque sequence to each parameter configuration and compare the simulated motion with the second repetition.
+**Video-based calibration and evaluation.** We use [VideoArtGS](https://github.com/YuLiu-LY/VideoArtGS) to extract joint trajectories from two repetitions of an interaction. We fit friction, stiffness and damping on the first repetition. We then apply the same independently determined force or torque sequence to each parameter configuration and compare the simulated motion with the second repetition.
 
-**Motion capture and load tests (Section 4.5).** We check the VideoArtGS trajectories against independent measurements from a 90 Hz optical–inertial motion capture system. In the [load tests](https://artmodeling-iclr.github.io/artmodeling-iclr/#physical-fidelity-evaluation), we compare simulated and measured motion as we vary the suspended mass, added load or direction of pull. We keep one set of physical parameters per object across all trials.
+**Motion capture and load tests.** We check the VideoArtGS trajectories against independent measurements from a 90 Hz optical–inertial motion capture system. In the [load tests](https://artmodeling-iclr.github.io/artmodeling-iclr/#physical-fidelity-evaluation), we compare simulated and measured motion as we vary the suspended mass, added load or direction of pull. We keep one set of physical parameters per object across all trials.
 
 ## SolverAdapt
 

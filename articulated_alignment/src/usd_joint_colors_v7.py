@@ -2,10 +2,9 @@
 # -*- coding: utf-8 -*-
 """Blender helper: list every USD movable joint by its moving mesh subtree.
 
-This stage is deliberately *manual*: it does not look at any real ArtGS mesh or
-predicted axis.  It only reads the USD Physics graph, finds the moving subtree for
-each limited Revolute/Prismatic joint, paints that subtree a stable preview color,
-renders preview PNGs, saves a .blend, and writes a JSON legend consumed by stage 2.
+The preview uses the USD Physics graph to identify the moving subtree of each
+limited revolute or prismatic joint. It assigns each subtree a consistent color,
+renders preview PNGs, saves a .blend file and writes the JSON legend for stage 2.
 """
 from __future__ import annotations
 
