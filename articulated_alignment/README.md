@@ -204,35 +204,6 @@ The `sim/` directory is created automatically when results are saved. Blender re
 
 Temporary USD probe, save, and rendering intermediates are created only under `sim/.work/` for the current object. Blender subprocesses receive `TEMP`, `TMP`, and `TMPDIR` pointing to that model-local work directory. Temporary files are removed after the operation succeeds or fails; only final outputs remain under `sim/`. The application does not create `manual_refine/`, `texturd_objs/`, or `textured_objs/` directories.
 
-## Portability and release checklist
-
-- Source-code paths are anchored to the project location rather than the shell's current working directory.
-- Dataset paths should be relative to the repository or configuration file.
-- USD-internal asset references should be relative.
-- Blender executable paths belong in local configuration only.
-- Do not commit private datasets, generated outputs, caches, or local configuration files.
-- Test the GUI and Blender rendering pipeline on a second machine before publishing.
-
-## Current release status
-
-The [provided example](data/cabinet20/) includes all alignment inputs and a small set of reference outputs. The application writes new results to the object’s `sim/` folder and leaves the reference folder untouched.
-
-
-## USD texture recovery for articulated assets
-
-The articulated GT finalizer includes the V10.2.3 USD/MDL texture recovery implementation. It does not use the separate rigid-object `single_state_blender.py` workflow.
-
-Texture handling is conditional:
-
-- If USD texture references resolve and Blender materials already have the matching base-color images connected, the recovery/rebuild pass is skipped.
-- If a referenced image is missing, unresolved, or not connected to the imported material, the finalizer searches the USD asset directory, the object data directory, existing texture maps, and configured search roots.
-- Recovered texture images are copied into `sim/gt/images/textures/`; OBJ/MTL references are rewritten relative to the exported OBJ/MTL files.
-- The finalizer validates the OBJ material assignments and texture files before completing GT export. Missing referenced textures are errors by default; `--allow-missing-textures` is an explicit opt-out.
-
-The recovery is applied to the articulated Start/End export only. It does not change joint motion, mesh transforms, camera poses, or the GUI alignment parameters. Per-part `texturd_objs/` and `textured_objs/` exports are not used.
-
-<a name="texture-recovery-fix-basket1-report"></a>
-
 ## Texture recovery for missing files
 
 The USD texture recovery path now validates each candidate before selecting it.
