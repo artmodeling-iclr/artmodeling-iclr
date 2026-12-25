@@ -13,7 +13,7 @@ Use Articulated Alignment to register a USD asset to the start and end states of
 3. Run `python run.py --check-data` in this directory. Confirm that validation reports `OK` for the example, then run `python run.py`.
 4. Select the example and the main USD file in its `usd/` folder. Click **Generate / Refresh Joint Preview**. When the joint list is ready, select the revolute joint for the left door with moving body `body1`.
 5. Set the Start and End angles to −90° and −30° respectively. Choose **Fast V7 Auto Align As Initial Guess** and inspect both states. Adjust the alignment as needed.
-6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the [reference renders](data/cabinet20/README.md#reference-outputs).
+6. Choose **Save Refined GT**, then **Render 1 + 1**. Compare frame `0000` in [the generated outputs](#generated-outputs) with the corresponding image in the example’s `reference/` folder.
 
 For a new object, supply a USD bundle, six PLY meshes and two camera JSON files in the [input layout](#required-input-data). Blender uses the geometry, intrinsics and camera poses to generate RGBA and depth images. Source photographs are unnecessary. The [SolverAdapt samples](../solveradapt/) are for physics editing and contain USD assets only.
 

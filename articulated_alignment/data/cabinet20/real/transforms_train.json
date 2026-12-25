@@ -6003,5 +6003,5 @@
       ]
     }
   ],
-  "coordinate_frame": "ArtGS geometry in USD units, X forward and Z up. See ../coordinate_frame.json"
+  "coordinate_frame": "ArtGS geometry in USD units, X forward and Z up."
 }

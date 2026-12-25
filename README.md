@@ -73,9 +73,9 @@ python run.py --check-data
 python run.py
 ```
 
-**3. Align both states.** Select the example and its main USD file. Click **Generate / Refresh Joint Preview** and select the left door’s revolute joint. Follow the [example walkthrough](articulated_alignment/data/cabinet20/README.md#run-the-example) to fit both states, then choose **Save Refined GT**.
+**3. Align both states.** Select the example and its main USD file. Click **Generate / Refresh Joint Preview** and select the left door’s revolute joint. Set the start and end angles to −90° and −30°. Click **Fast V7 Auto Align As Initial Guess**, check the fit in both states, then choose **Save Refined GT**.
 
-**4. Verify and render.** Choose **Render 1 + 1** to check the first view of each state against the [reference outputs](articulated_alignment/data/cabinet20/README.md#reference-outputs) shown above. With the default settings, choose **Render 100 + 100** to generate all views. The tool saves [RGBA images, depth maps and camera poses](articulated_alignment/README.md#generated-outputs) in `sim/`.
+**4. Verify and render.** Choose **Render 1 + 1** to check the first view of each state against the reference renders shown above. With the default settings, choose **Render 100 + 100** to generate all views. The tool saves [RGBA images, depth maps and camera poses](articulated_alignment/README.md#generated-outputs) in `sim/`.
 
 [Command-line options](articulated_alignment/README.md#optional-utilities)
 
