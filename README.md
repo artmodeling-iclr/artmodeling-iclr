@@ -48,7 +48,7 @@ Keep the object, camera poses, image resolution, joint states and evaluation ref
 
 The example includes a textured USD model, meshes reconstructed from real captures and camera calibration. Align the model to both states and render color and depth images from the original viewpoints. The first view of each state is shown below.
 
-**[Browse the example files](articulated_alignment/data/cabinet20/) · [Download the example ZIP](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Full alignment guide](articulated_alignment/)**
+**[Full source code](articulated_alignment/) · [Example dataset (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/cabinet20.zip) · [Tutorial (README.md)](articulated_alignment/README.md)**
 
 | Start · −90° | End · −30° |
 | :---: | :---: |
@@ -87,9 +87,9 @@ python run.py
 
 #### Part pose estimation
 
-The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples show three objects.
+The GAPartNet and CAP-Net examples show three objects.
 
-**[Browse the paired examples](paired-part-pose-comparison/) · [Download all three pairs](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Data formats](paired-part-pose-comparison/README.md#data-formats)**
+**[Example dataset (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Tutorial (README.md)](paired-part-pose-comparison/README.md)**
 
 ![Three paired real and rendered RGB-D views with 3D part boxes predicted by GAPartNet and CAP-Net](docs/figures/part-pose.png)
 
