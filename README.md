@@ -87,7 +87,7 @@ python run.py
 
 #### Part pose estimation
 
-The GAPartNet and CAP-Net examples show three objects.
+The [GAPartNet](https://github.com/PKU-EPIC/GAPartNet) and [CAP-Net](https://github.com/ShaneHuangHZ/CAPNet) examples show three objects.
 
 **[Example dataset (ZIP)](https://artmodeling-iclr.github.io/artmodeling-iclr/assets/examples/paired-part-pose-comparison.zip) · [Tutorial (README.md)](paired-part-pose-comparison/README.md)**
 
